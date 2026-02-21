@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SVG Drawing Tool</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f2f2f2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100vh;
+    }
+
+    h2 {
+        margin: 10px;
+    }
+
+    /* Toolbar */
+    .toolbar {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    button, input[type="color"] {
+        padding: 6px 10px;
+        cursor: pointer;
+    }
+
+    /* SVG canvas */
+    svg {
+        width: 90vw;
+        height: 70vh;
+        background: white;
+        border: 2px solid #333;
+    }
+</style>
+</head>
+
+<body>
+
+<h2>Interactive SVG Drawing Tool</h2>
+
+<div class="toolbar">
+    <label>Color:
+        <input type="color" id="colorPicker" value="#000000">
+    </label>
+    <button onclick="undo()">Undo</button>
+</div>
+
+<!-- SVG Canvas -->
+<svg id="svgCanvas"></svg>
+
+<script>
+    const svg = document.getElementById("svgCanvas");
+    const colorPicker = document.getElementById("colorPicker");
+
+    let isDrawing = false;
+    let startX, startY;
+    let currentRect = null;
+    let shapes = [];
+
+    // Mouse Down
+    svg.addEventListener("mousedown", function (e) {
+        isDrawing = true;
+
+        startX = e.offsetX;
+        startY = e.offsetY;
+
+        currentRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        currentRect.setAttribute("x", startX);
+        currentRect.setAttribute("y", startY);
+        currentRect.setAttribute("width", 0);
+        currentRect.setAttribute("height", 0);
+        currentRect.setAttribute("fill", colorPicker.value);
+
+        svg.appendChild(currentRect);
+        shapes.push(currentRect);
+    });
+
+    // Mouse Move
+    svg.addEventListener("mousemove", function (e) {
+        if (!isDrawing) return;
+
+        let width = e.offsetX - startX;
+        let height = e.offsetY - startY;
+
+        currentRect.setAttribute("width", Math.abs(width));
+        currentRect.setAttribute("height", Math.abs(height));
+        currentRect.setAttribute("x", Math.min(e.offsetX, startX));
+        currentRect.setAttribute("y", Math.min(e.offsetY, startY));
+    });
+
+    // Mouse Up
+    svg.addEventListener("mouseup", function () {
+        isDrawing = false;
+        currentRect = null;
+    });
+
+    // Undo Function
+    function undo() {
+        if (shapes.length > 0) {
+            const lastShape = shapes.pop();
+            svg.removeChild(lastShape);
+        }
+    }
+</script>
+
+</body>
+</html>

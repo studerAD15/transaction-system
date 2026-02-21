@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>SilentSense AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ═══════════════════════════════════════════
+   ROOT TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --bg: #030711;
+  --glass: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.08);
+  --glass-hover: rgba(255,255,255,0.07);
+  --accent: #00f5a8;
+  --accent2: #00b8ff;
+  --accent3: #a78bfa;
+  --danger: #ff4d6d;
+  --warn: #ffb830;
+  --text: #e8f4ff;
+  --text2: #8baab8;
+  --text3: #4a6a7d;
+  --glow-g: 0 0 40px rgba(0,245,168,0.12);
+  --glow-b: 0 0 40px rgba(0,184,255,0.12);
+  --glow-p: 0 0 40px rgba(167,139,250,0.12);
+  --r: 20px;
+  --transition: 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ═══════════════════════════════════════════
+   ANIMATED GRADIENT BACKGROUND
+═══════════════════════════════════════════ */
+.bg-gradient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.18;
+  animation: orbFloat linear infinite;
+}
+.bg-orb-1 { width: 600px; height: 600px; background: radial-gradient(circle, #00f5a8, transparent 70%); top: -200px; left: -150px; animation-duration: 20s; }
+.bg-orb-2 { width: 500px; height: 500px; background: radial-gradient(circle, #00b8ff, transparent 70%); bottom: -100px; right: -100px; animation-duration: 25s; animation-direction: reverse; }
+.bg-orb-3 { width: 400px; height: 400px; background: radial-gradient(circle, #a78bfa, transparent 70%); top: 40%; left: 50%; animation-duration: 30s; opacity: 0.1; }
+
+@keyframes orbFloat {
+  0%,100% { transform: translate(0,0) scale(1); }
+  33% { transform: translate(30px,-40px) scale(1.05); }
+  66% { transform: translate(-20px,20px) scale(0.95); }
+}
+
+/* Grid overlay */
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0,245,168,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,245,168,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Noise texture */
+.bg-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+
+/* ═══════════════════════════════════════════
+   PARTICLE CANVAS
+═══════════════════════════════════════════ */
+#particleCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════
+   GLASSMORPHISM CARD BASE
+═══════════════════════════════════════════ */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r);
+  transition: box-shadow var(--transition), border-color var(--transition), transform var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.glass:hover {
+  border-color: rgba(255,255,255,0.14);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+.glass-accent {
+  border-color: rgba(0,245,168,0.2);
+  box-shadow: var(--glow-g), inset 0 1px 0 rgba(0,245,168,0.08);
+}
+.glass-blue {
+  border-color: rgba(0,184,255,0.2);
+  box-shadow: var(--glow-b), inset 0 1px 0 rgba(0,184,255,0.08);
+}
+
+/* ═══════════════════════════════════════════
+   SPLASH
+═══════════════════════════════════════════ */
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--bg);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+#splash.fade-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+
+.splash-ring {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  border: 2px solid rgba(0,245,168,0.15);
+  border-top-color: var(--accent);
+  animation: spinRing 1.2s linear infinite;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.splash-ring::after {
+  content: '⬡';
+  font-size: 24px;
+  color: var(--accent);
+  animation: pulse-icon 2s ease-in-out infinite;
+}
+@keyframes spinRing { to { transform: rotate(360deg); } }
+@keyframes pulse-icon { 0%,100% { opacity:0.6; transform:scale(0.9); } 50% { opacity:1; transform:scale(1.1); } }
+
+.splash-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.splash-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.splash-bar {
+  width: 140px; height: 2px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+.splash-progress {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  width: 0%;
+  animation: loadBar 1.8s cubic-bezier(0.4,0,0.2,1) forwards;
+  border-radius: 2px;
+}
+@keyframes loadBar { to { width: 100%; } }
+
+/* ═══════════════════════════════════════════
+   PAGE SYSTEM
+═══════════════════════════════════════════ */
+.page {
+  display: none;
+  min-height: 100vh;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  position: relative;
+  z-index: 1;
+}
+.page.active { display: flex; animation: pageIn 0.5s cubic-bezier(0.4,0,0.2,1); }
+.page.page-out { animation: pageOut 0.3s cubic-bezier(0.4,0,0.2,1) forwards; }
+
+@keyframes pageIn {
+  from { opacity:0; transform: translateY(16px) scale(0.98); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+@keyframes pageOut {
+  to { opacity:0; transform: translateY(-12px) scale(0.98); }
+}
+
+/* ═══════════════════════════════════════════
+   AUTH CARDS
+═══════════════════════════════════════════ */
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 40px 32px;
+}
+
+.auth-logo-ring {
+  width: 52px; height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(0,245,168,0.15), rgba(0,184,255,0.1));
+  border: 1px solid rgba(0,245,168,0.25);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 0 24px rgba(0,245,168,0.15);
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+
+.auth-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin-bottom: 6px;
+  background: linear-gradient(135deg, var(--text), rgba(232,244,255,0.7));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+
+.auth-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 1px;
+  margin-bottom: 28px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+.auth-input-wrap { position: relative; margin-bottom: 12px; }
+.auth-input-wrap .input-icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  font-size: 15px; opacity: 0.4; pointer-events: none;
+}
+.auth-card input {
+  display: block; width: 100%;
+  padding: 14px 16px 14px 40px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: all var(--transition);
+}
+.auth-card input:focus {
+  border-color: rgba(0,245,168,0.4);
+  background: rgba(0,245,168,0.04);
+  box-shadow: 0 0 0 3px rgba(0,245,168,0.08);
+}
+.auth-card input::placeholder { color: var(--text3); }
+
+.btn {
+  display: block; width: 100%; padding: 14px;
+  border: none; border-radius: 12px;
+  font-family: 'Syne', sans-serif;
+  font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition);
+  letter-spacing: 0.3px;
+  position: relative; overflow: hidden;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.btn:hover::after { opacity: 1; }
+.btn:active { transform: scale(0.98); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #00c4a0);
+  color: #030711;
+  box-shadow: 0 4px 20px rgba(0,245,168,0.3);
+  margin-top: 12px;
+}
+.btn-primary:hover { box-shadow: 0 6px 30px rgba(0,245,168,0.5); transform: translateY(-1px); }
+
+.btn-ghost {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text2);
+  margin-top: 8px;
+}
+.btn-ghost:hover { border-color: rgba(0,245,168,0.3); color: var(--accent); background: rgba(0,245,168,0.04); }
+
+.encrypt-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(0,184,255,0.08);
+  border: 1px solid rgba(0,184,255,0.2);
+  border-radius: 8px; padding: 6px 11px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; color: var(--accent2);
+  letter-spacing: 0.5px; margin-bottom: 20px;
+}
+
+.reg-success {
+  display: none;
+  text-align: center;
+  padding: 24px 0;
+}
+.reg-success-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  animation: successPop 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes successPop { from{transform:scale(0.5);opacity:0} to{transform:scale(1);opacity:1} }
+
+/* ═══════════════════════════════════════════
+   APP LAYOUT
+═══════════════════════════════════════════ */
+#app {
+  display: none;
+  position: relative;
+  z-index: 1;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 16px 16px 80px;
+  animation: pageIn 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ═══════════════════════════════════════════
+   APP HEADER
+═══════════════════════════════════════════ */
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 4px 18px;
+}
+
+.app-logo-wrap { display: flex; flex-direction: column; gap: 2px; }
+.app-logo {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.app-logo-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--text3);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.header-actions { display: flex; gap: 6px; }
+.icon-btn {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  color: var(--text3);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+  position: relative;
+}
+.icon-btn:hover { border-color: rgba(0,245,168,0.3); color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+.icon-btn.active { border-color: rgba(0,245,168,0.4); color: var(--accent); background: rgba(0,245,168,0.08); }
+
+.welcome-bar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: rgba(0,245,168,0.05);
+  border: 1px solid rgba(0,245,168,0.12);
+}
+.welcome-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulseDot 2s ease-in-out infinite; }
+@keyframes pulseDot { 0%,100%{box-shadow:0 0 0 0 rgba(0,245,168,0.4)} 50%{box-shadow:0 0 0 5px rgba(0,245,168,0)} }
+.welcome-text { font-size: 13px; color: var(--text2); }
+.welcome-text strong { color: var(--accent); font-weight: 700; }
+
+/* ═══════════════════════════════════════════
+   SECTION HEADERS
+═══════════════════════════════════════════ */
+.section-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 10px;
+  padding-left: 2px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.06), transparent);
+}
+
+/* ═══════════════════════════════════════════
+   BPM HERO CARD
+═══════════════════════════════════════════ */
+.bpm-card {
+  padding: 24px;
+  margin-bottom: 12px;
+  border-radius: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.bpm-card-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(0,245,168,0.08) 0%, rgba(0,184,255,0.04) 100%);
+  border-radius: inherit;
+}
+
+.bpm-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.bpm-label-group {}
+.bpm-card-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 6px;
+}
+
+.bpm-number-row { display: flex; align-items: baseline; gap: 8px; }
+#bpmNum {
+  font-family: 'DM Mono', monospace;
+  font-size: 64px;
+  font-weight: 500;
+  color: var(--accent);
+  line-height: 1;
+  letter-spacing: -2px;
+  text-shadow: 0 0 30px rgba(0,245,168,0.4);
+  transition: color 0.5s ease;
+}
+.bpm-unit { font-size: 14px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+.stress-badge {
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  transition: all 0.4s ease;
+}
+.badge-low { background: rgba(0,245,168,0.12); color: var(--accent); border: 1px solid rgba(0,245,168,0.25); }
+.badge-medium { background: rgba(255,184,48,0.12); color: var(--warn); border: 1px solid rgba(255,184,48,0.25); }
+.badge-high { background: rgba(255,77,109,0.12); color: var(--danger); border: 1px solid rgba(255,77,109,0.25); animation: dangerPulse 1.5s ease-in-out infinite; }
+@keyframes dangerPulse { 0%,100%{box-shadow:none} 50%{box-shadow:0 0 16px rgba(255,77,109,0.3)} }
+
+.stress-bar-track {
+  height: 4px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+#stressBar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1), background 0.6s ease;
+  background: var(--accent);
+}
+
+/* Chart */
+.chart-wrap {
+  height: 90px;
+  position: relative;
+  margin-bottom: 14px;
+}
+
+/* Pulse label */
+#pulseLabel {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.5px;
+}
+
+/* Rec row */
+.rec-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.05);
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text2);
+  transition: all 0.4s ease;
+}
+#recIcon { font-size: 16px; }
+
+/* ═══════════════════════════════════════════
+   METRIC GRID
+═══════════════════════════════════════════ */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.metric-card {
+  padding: 16px;
+  border-radius: 18px;
+  transition: transform var(--transition), box-shadow var(--transition);
+  cursor: default;
+}
+.metric-card:hover {
+  transform: translateY(-3px) scale(1.01);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+}
+
+.metric-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.metric-icon {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.metric-name {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 4px;
+  text-align: right;
+}
+
+.metric-value-row { display: flex; align-items: baseline; gap: 4px; margin-bottom: 8px; }
+.metric-val { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; line-height: 1; }
+.metric-unit { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); }
+
+.metric-bar-track { height: 3px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+.metric-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+
+.metric-trend { font-family: 'DM Mono', monospace; font-size: 9px; }
+.trend-up { color: var(--danger); }
+.trend-down { color: var(--accent); }
+.trend-stable { color: var(--text3); }
+
+/* Metric color themes */
+.m-spo2 { border-color: rgba(0,184,255,0.2); }
+.m-spo2 .metric-icon { background: rgba(0,184,255,0.12); }
+.m-spo2 .metric-val { color: var(--accent2); text-shadow: 0 0 20px rgba(0,184,255,0.3); }
+.m-spo2 .metric-bar-fill { background: linear-gradient(90deg, var(--accent2), #00d4ff); }
+
+.m-hrv { border-color: rgba(167,139,250,0.2); }
+.m-hrv .metric-icon { background: rgba(167,139,250,0.12); }
+.m-hrv .metric-val { color: var(--accent3); text-shadow: 0 0 20px rgba(167,139,250,0.3); }
+.m-hrv .metric-bar-fill { background: linear-gradient(90deg, var(--accent3), #c4b5fd); }
+
+.m-resp { border-color: rgba(255,160,50,0.2); }
+.m-resp .metric-icon { background: rgba(255,160,50,0.12); }
+.m-resp .metric-val { color: #fb923c; text-shadow: 0 0 20px rgba(251,146,60,0.3); }
+.m-resp .metric-bar-fill { background: linear-gradient(90deg, #fb923c, #fdba74); }
+
+.m-temp { border-color: rgba(244,114,182,0.2); }
+.m-temp .metric-icon { background: rgba(244,114,182,0.12); }
+.m-temp .metric-val { color: #f472b6; text-shadow: 0 0 20px rgba(244,114,182,0.3); }
+.m-temp .metric-bar-fill { background: linear-gradient(90deg, #f472b6, #f9a8d4); }
+
+/* ═══════════════════════════════════════════
+   ACTION BUTTONS
+═══════════════════════════════════════════ */
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.action-btn {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  color: var(--text2);
+  font-family: 'Syne', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  display: flex; align-items: center; gap: 8px;
+  letter-spacing: 0.2px;
+}
+.action-btn:hover {
+  border-color: rgba(0,245,168,0.3);
+  color: var(--accent);
+  background: rgba(0,245,168,0.06);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.action-btn:active { transform: translateY(0) scale(0.98); }
+.action-btn.active { border-color: rgba(0,245,168,0.4); color: var(--accent); background: rgba(0,245,168,0.08); }
+.action-btn .btn-icon { font-size: 16px; }
+
+/* ═══════════════════════════════════════════
+   BREATHING MODAL
+═══════════════════════════════════════════ */
+#breathingModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(3,7,17,0.85);
+  backdrop-filter: blur(20px);
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+#breathingModal.open { display: flex; animation: pageIn 0.4s cubic-bezier(0.4,0,0.2,1); }
+
+.breathing-panel {
+  width: 100%;
+  max-width: 360px;
+  padding: 32px 28px;
+  border-radius: 28px;
+  text-align: center;
+}
+
+.breathing-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 6px;
+  background: linear-gradient(135deg, var(--text), var(--text2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.breathing-desc {
+  font-size: 12px;
+  color: var(--text3);
+  margin-bottom: 22px;
+  line-height: 1.5;
+}
+
+.breathing-selector {
+  display: flex; gap: 8px; justify-content: center;
+  margin-bottom: 24px;
+}
+.breath-mode-btn {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.breath-mode-btn.active, .breath-mode-btn:hover {
+  border-color: rgba(0,245,168,0.4);
+  color: var(--accent);
+  background: rgba(0,245,168,0.08);
+}
+
+/* Breath ring */
+.breath-ring-wrap {
+  position: relative;
+  width: 160px; height: 160px;
+  margin: 0 auto 20px;
+}
+.breath-outer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(0,245,168,0.1);
+  animation: breathPulseOuter 3s ease-in-out infinite;
+}
+@keyframes breathPulseOuter { 0%,100%{transform:scale(1);opacity:0.3} 50%{transform:scale(1.08);opacity:0.1} }
+
+#breathRing {
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 30px rgba(0,245,168,0.3), inset 0 0 30px rgba(0,245,168,0.05);
+  transform: scale(0.6);
+  transition: transform 4s ease-in-out;
+}
+
+.breath-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+#breathPhase {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+#breathCount {
+  font-family: 'DM Mono', monospace;
+  font-size: 32px;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1;
+}
+
+.breath-cycles-info {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--text3);
+  margin-bottom: 14px;
+}
+.breath-cycle-count { color: var(--accent); }
+
+.breath-progress-wrap {
+  height: 3px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+#breathProgress {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 3px;
+  transition: width 0.1s linear;
+  width: 0%;
+}
+
+.breath-btns { display: flex; gap: 10px; }
+.breath-btn-start {
+  flex: 1; padding: 13px;
+  background: linear-gradient(135deg, var(--accent), #00c4a0);
+  color: var(--bg); border: none; border-radius: 12px;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all var(--transition);
+}
+.breath-btn-start:hover { box-shadow: 0 6px 24px rgba(0,245,168,0.4); transform: translateY(-1px); }
+.breath-btn-close {
+  flex: 1; padding: 13px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text3); border-radius: 12px;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all var(--transition);
+}
+.breath-btn-close:hover { border-color: rgba(255,77,109,0.3); color: var(--danger); }
+
+/* ═══════════════════════════════════════════
+   HEALTH SCORE PANEL
+═══════════════════════════════════════════ */
+#scorePanel {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(3,7,17,0.9);
+  backdrop-filter: blur(20px);
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+#scorePanel.open { display: flex; animation: pageIn 0.4s cubic-bezier(0.4,0,0.2,1); }
+
+.score-panel-inner {
+  width: 100%; max-width: 340px;
+  padding: 32px 28px;
+  border-radius: 28px;
+}
+.score-panel-title {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.score-panel-sub { font-size: 12px; color: var(--text3); margin-bottom: 24px; }
+.score-big {
+  font-family: 'DM Mono', monospace;
+  font-size: 72px;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1;
+  margin-bottom: 4px;
+  letter-spacing: -2px;
+}
+.score-grade { text-align: center; font-size: 13px; color: var(--text2); margin-bottom: 24px; }
+.score-breakdown { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.score-row { display: flex; align-items: center; gap: 10px; }
+.score-row-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); width: 90px; flex-shrink: 0; }
+.score-row-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+.score-row-fill { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+.score-row-val { font-family: 'DM Mono', monospace; font-size: 11px; width: 28px; text-align: right; }
+.score-insight {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 12px; padding: 12px 14px;
+  font-size: 12px; color: var(--text2);
+  line-height: 1.5; margin-bottom: 16px;
+}
+.score-close {
+  width: 100%; padding: 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px; color: var(--text2);
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all var(--transition);
+}
+.score-close:hover { border-color: rgba(0,245,168,0.3); color: var(--accent); }
+
+/* ═══════════════════════════════════════════
+   CHAT CARD
+═══════════════════════════════════════════ */
+.chat-card {
+  border-radius: 24px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+/* Chat topbar */
+.chat-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  background: rgba(255,255,255,0.02);
+}
+.chat-bot-row { display: flex; align-items: center; gap: 10px; }
+.chat-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, rgba(0,245,168,0.2), rgba(0,184,255,0.15));
+  border: 1px solid rgba(0,245,168,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 0 16px rgba(0,245,168,0.2);
+  animation: float 5s ease-in-out infinite;
+}
+.chat-bot-name { font-size: 13px; font-weight: 700; }
+.chat-bot-status {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; color: var(--accent);
+  display: flex; align-items: center; gap: 4px;
+}
+.status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: pulseDot 2s ease-in-out infinite; }
+.chat-header-btns { display: flex; gap: 6px; }
+.chat-icon-btn {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.07);
+  background: transparent; color: var(--text3);
+  font-size: 12px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+}
+.chat-icon-btn:hover { color: var(--accent); border-color: rgba(0,245,168,0.3); }
+.chat-icon-btn.active { color: var(--accent); border-color: rgba(0,245,168,0.3); background: rgba(0,245,168,0.08); }
+
+/* Mood bar */
+.mood-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  background: rgba(255,255,255,0.015);
+}
+.mood-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--text3);
+  flex-shrink: 0;
+}
+.mood-chips { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+.mood-chips::-webkit-scrollbar { display: none; }
+.mood-chip {
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; cursor: pointer; white-space: nowrap;
+  border: 1px solid rgba(255,255,255,0.07);
+  background: transparent; color: var(--text3);
+  font-family: 'Syne', sans-serif;
+  transition: all 0.2s;
+}
+.mood-chip:hover { border-color: rgba(0,245,168,0.3); color: var(--text); }
+.mood-chip.selected { border-color: rgba(0,245,168,0.4); background: rgba(0,245,168,0.1); color: var(--accent); }
+
+/* Health score banner */
+.hs-banner {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  background: rgba(0,245,168,0.03);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.hs-banner:hover { background: rgba(0,245,168,0.06); }
+.hs-circle {
+  width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+  background: conic-gradient(var(--accent) 0%, rgba(255,255,255,0.05) 0%);
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  transition: background 0.8s ease;
+}
+.hs-circle::before {
+  content: ''; position: absolute; inset: 5px; border-radius: 50%;
+  background: var(--bg);
+}
+#hsNum {
+  position: relative; z-index: 1;
+  font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500;
+  color: var(--accent); transition: color 0.5s;
+}
+.hs-info { flex: 1; }
+.hs-title { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 3px; }
+#hsLabel { font-size: 12px; font-weight: 700; }
+.hs-arrow { color: var(--text3); font-size: 16px; }
+
+/* Context chip */
+.context-chip {
+  padding: 8px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 11px; color: var(--text3);
+  background: rgba(0,184,255,0.03);
+  font-style: italic;
+}
+.context-chip span { color: var(--accent2); font-style: normal; font-weight: 600; }
+
+/* Messages */
+.chat-messages {
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 14px 6px;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.06) transparent;
+}
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
+
+.chat-msg { display: flex; gap: 8px; align-items: flex-end; animation: msgIn 0.3s cubic-bezier(0.4,0,0.2,1); }
+@keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.chat-msg.user { flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+}
+.chat-msg.user .msg-avatar { background: rgba(0,245,168,0.12); }
+
+.msg-wrap { display: flex; flex-direction: column; gap: 3px; max-width: 82%; }
+.chat-msg.user .msg-wrap { align-items: flex-end; }
+.msg-bubble {
+  padding: 10px 13px; border-radius: 16px;
+  font-size: 13px; line-height: 1.55;
+}
+.chat-msg.bot .msg-bubble {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-bottom-left-radius: 4px;
+}
+.chat-msg.user .msg-bubble {
+  background: rgba(0,245,168,0.1);
+  border: 1px solid rgba(0,245,168,0.2);
+  border-bottom-right-radius: 4px;
+  color: var(--text);
+}
+.chat-msg.alert .msg-bubble {
+  background: rgba(255,77,109,0.08);
+  border: 1px solid rgba(255,77,109,0.2);
+}
+.chat-msg.insight .msg-bubble {
+  background: rgba(0,184,255,0.07);
+  border: 1px solid rgba(0,184,255,0.2);
+}
+.msg-time { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--text3); padding: 0 2px; }
+.msg-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.msg-action-btn {
+  font-size: 11px; padding: 4px 10px; border-radius: 20px;
+  border: 1px solid rgba(0,245,168,0.2);
+  background: rgba(0,245,168,0.05);
+  color: var(--accent); cursor: pointer;
+  font-family: 'Syne', sans-serif; font-weight: 600;
+  transition: all 0.15s;
+}
+.msg-action-btn:hover { background: rgba(0,245,168,0.12); border-color: rgba(0,245,168,0.4); transform: translateY(-1px); }
+
+/* Typing */
+.msg-typing { display: flex; gap: 4px; padding: 12px; align-items: center; }
+.typing-dot {
+  width: 5px; height: 5px; background: var(--text3); border-radius: 50%;
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce { 0%,100%{transform:translateY(0);opacity:0.3} 50%{transform:translateY(-5px);opacity:1} }
+
+/* Suggestions */
+.chat-suggestions {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 8px 14px 10px;
+}
+.suggest-chip {
+  font-size: 11px; padding: 5px 10px; border-radius: 20px;
+  border: 1px solid rgba(0,245,168,0.2);
+  background: rgba(0,245,168,0.05);
+  color: var(--accent); cursor: pointer;
+  font-family: 'Syne', sans-serif; font-weight: 600;
+  transition: all 0.15s;
+}
+.suggest-chip:hover { background: rgba(0,245,168,0.12); transform: translateY(-1px); }
+
+/* Input */
+.chat-input-area {
+  padding: 10px 14px 14px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+.chat-input-wrap { display: flex; gap: 7px; align-items: flex-end; }
+.chat-textarea {
+  flex: 1; padding: 11px 14px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  color: var(--text);
+  font-family: 'Syne', sans-serif; font-size: 13px;
+  outline: none; resize: none; max-height: 100px;
+  line-height: 1.4; scrollbar-width: thin;
+  transition: all var(--transition);
+}
+.chat-textarea:focus {
+  border-color: rgba(0,245,168,0.35);
+  background: rgba(0,245,168,0.03);
+  box-shadow: 0 0 0 3px rgba(0,245,168,0.06);
+}
+.chat-textarea::placeholder { color: var(--text3); }
+.chat-btns { display: flex; gap: 6px; }
+.chat-mic {
+  width: 38px; height: 38px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text3); border-radius: 12px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition); font-size: 15px; flex-shrink: 0;
+}
+.chat-mic:hover { border-color: rgba(0,245,168,0.3); color: var(--accent); }
+.chat-mic.listening { background: rgba(255,77,109,0.12); border-color: rgba(255,77,109,0.4); color: var(--danger); animation: dangerPulse 1s infinite; }
+.chat-send {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--accent), #00c4a0);
+  color: var(--bg); border: none; border-radius: 12px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition); flex-shrink: 0;
+}
+.chat-send:hover { box-shadow: 0 4px 16px rgba(0,245,168,0.4); transform: translateY(-1px); }
+.chat-send:active { transform: scale(0.95); }
+
+/* ═══════════════════════════════════════════
+   MICRO-INTERACTION: RIPPLE
+═══════════════════════════════════════════ */
+.ripple-target { position: relative; overflow: hidden; }
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(0,245,168,0.2);
+  transform: scale(0);
+  animation: rippleAnim 0.6s linear;
+  pointer-events: none;
+}
+@keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+
+/* ═══════════════════════════════════════════
+   SCROLLBAR GLOBAL
+═══════════════════════════════════════════ */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
+
+/* ═══════════════════════════════════════════
+   LIGHT MODE
+═══════════════════════════════════════════ */
+.light-mode {
+  --bg: #f0f4f8;
+  --glass: rgba(255,255,255,0.6);
+  --glass-border: rgba(0,0,0,0.08);
+  --text: #0f2030;
+  --text2: #4a6a80;
+  --text3: #8aacbc;
+}
+.light-mode .bg-orb { opacity: 0.08; }
+.light-mode .bg-grid { background-image: linear-gradient(rgba(0,100,80,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(0,100,80,0.04) 1px, transparent 1px); background-size: 48px 48px; }
+
+/* ═══════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════ */
+@keyframes heartbeat { 0%,100%{transform:scale(1)} 14%{transform:scale(1.08)} 28%{transform:scale(1)} 42%{transform:scale(1.05)} }
+.heartbeat { animation: heartbeat 1.6s ease-in-out infinite; }
+
+@keyframes fadeSlideIn {
+  from { opacity:0; transform:translateY(12px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.stagger-1 { animation: fadeSlideIn 0.5s 0.1s both; }
+.stagger-2 { animation: fadeSlideIn 0.5s 0.2s both; }
+.stagger-3 { animation: fadeSlideIn 0.5s 0.3s both; }
+.stagger-4 { animation: fadeSlideIn 0.5s 0.4s both; }
+.stagger-5 { animation: fadeSlideIn 0.5s 0.5s both; }
+.stagger-6 { animation: fadeSlideIn 0.5s 0.6s both; }
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND LAYERS -->
+<div class="bg-gradient">
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+  <div class="bg-orb bg-orb-3"></div>
+</div>
+<div class="bg-grid"></div>
+<div class="bg-noise"></div>
+<canvas id="particleCanvas"></canvas>
+
+<!-- ═══ SPLASH ═══ -->
+<div id="splash">
+  <div class="splash-ring"></div>
+  <div class="splash-logo">SilentSense AI</div>
+  <div class="splash-sub">Biometric Intelligence</div>
+  <div class="splash-bar"><div class="splash-progress"></div></div>
+</div>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="loginPage" class="page">
+  <div class="auth-card glass">
+    <div class="auth-logo-ring">⬡</div>
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-sub">🔒 SHA-256 encrypted</div>
+    <div class="encrypt-badge">🛡 End-to-end encrypted · Local only</div>
+    <div class="auth-input-wrap"><span class="input-icon">👤</span><input id="loginUser" type="text" placeholder="Username" autocomplete="off"></div>
+    <div class="auth-input-wrap"><span class="input-icon">🔑</span><input id="loginPass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()"></div>
+    <button class="btn btn-primary ripple-target" onclick="login()">Sign in →</button>
+    <button class="btn btn-ghost" onclick="showRegister()">Create account</button>
+  </div>
+</div>
+
+<!-- ═══ REGISTER ═══ -->
+<div id="registerPage" class="page">
+  <div class="auth-card glass">
+    <div class="auth-logo-ring">✦</div>
+    <div class="auth-title">Create account</div>
+    <div class="auth-sub">Your data never leaves this device</div>
+    <div id="regForm">
+      <div class="auth-input-wrap"><span class="input-icon">👤</span><input id="regUser" type="text" placeholder="Choose a username" autocomplete="off"></div>
+      <div class="auth-input-wrap"><span class="input-icon">🔑</span><input id="regPass" type="password" placeholder="Choose a password"></div>
+      <button class="btn btn-primary ripple-target" onclick="register()">Create account →</button>
+      <button class="btn btn-ghost" onclick="back()">← Back</button>
+    </div>
+    <div id="regSuccess" class="reg-success">
+      <div class="reg-success-icon">✅</div>
+      <div style="font-weight:700;font-size:16px;margin-bottom:6px">Account created!</div>
+      <div style="font-size:12px;color:var(--text3)">Redirecting to login…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+
+  <!-- Header -->
+  <div class="app-header stagger-1">
+    <div class="app-logo-wrap">
+      <div class="app-logo">SilentSense AI</div>
+      <div class="app-logo-tag">Biometric Monitor</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="toggleMode()" title="Toggle theme">☀</button>
+      <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice alerts">🔊</button>
+      <button class="icon-btn" onclick="logout()" title="Logout">⏻</button>
+    </div>
+  </div>
+
+  <!-- Welcome -->
+  <div class="welcome-bar stagger-1">
+    <div class="welcome-dot"></div>
+    <div class="welcome-text">Live monitoring active · Hello, <strong id="welcomeName"></strong></div>
+  </div>
+
+  <!-- BPM Hero Card -->
+  <div class="section-label stagger-2">Heart Rate Monitor</div>
+  <div class="glass glass-accent bpm-card stagger-2">
+    <div class="bpm-card-bg"></div>
+    <div class="bpm-card-top">
+      <div class="bpm-label-group">
+        <div class="bpm-card-label">Beats per minute</div>
+        <div class="bpm-number-row">
+          <div id="bpmNum" class="heartbeat">--</div>
+          <div class="bpm-unit">BPM</div>
+        </div>
+      </div>
+      <div id="stressBadge" class="stress-badge badge-low">CALM</div>
+    </div>
+    <div class="stress-bar-track"><div id="stressBar"></div></div>
+    <div class="chart-wrap"><canvas id="myChart"></canvas></div>
+    <div id="pulseLabel" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);letter-spacing:.5px">Initialising…</div>
+    <div class="rec-row">
+      <span id="recIcon">💫</span>
+      <span id="recText" style="font-size:12px;color:var(--text2)">Starting biometric analysis…</span>
+    </div>
+  </div>
+
+  <!-- Secondary Metrics -->
+  <div class="section-label stagger-3">Biometrics</div>
+  <div class="metrics-grid stagger-3">
+    <div class="glass metric-card m-spo2">
+      <div class="metric-card-top">
+        <div class="metric-icon">🫁</div>
+        <div class="metric-name">SpO₂</div>
+      </div>
+      <div class="metric-value-row">
+        <div id="spo2Val" class="metric-val">--</div>
+        <div class="metric-unit">%</div>
+      </div>
+      <div class="metric-bar-track"><div id="spo2Bar" class="metric-bar-fill" style="width:0%;background:linear-gradient(90deg,#00b8ff,#00d4ff)"></div></div>
+      <div id="spo2Trend" class="metric-trend trend-stable">— loading</div>
+    </div>
+    <div class="glass metric-card m-hrv">
+      <div class="metric-card-top">
+        <div class="metric-icon">💓</div>
+        <div class="metric-name">HRV</div>
+      </div>
+      <div class="metric-value-row">
+        <div id="hrvVal" class="metric-val">--</div>
+        <div class="metric-unit">ms</div>
+      </div>
+      <div class="metric-bar-track"><div id="hrvBar" class="metric-bar-fill" style="width:0%;background:linear-gradient(90deg,#a78bfa,#c4b5fd)"></div></div>
+      <div id="hrvTrend" class="metric-trend trend-stable">— loading</div>
+    </div>
+    <div class="glass metric-card m-resp">
+      <div class="metric-card-top">
+        <div class="metric-icon">🌬️</div>
+        <div class="metric-name">Resp.</div>
+      </div>
+      <div class="metric-value-row">
+        <div id="respVal" class="metric-val">--</div>
+        <div class="metric-unit">br/m</div>
+      </div>
+      <div class="metric-bar-track"><div id="respBar" class="metric-bar-fill" style="width:0%;background:linear-gradient(90deg,#fb923c,#fdba74)"></div></div>
+      <div id="respTrend" class="metric-trend trend-stable">— loading</div>
+    </div>
+    <div class="glass metric-card m-temp">
+      <div class="metric-card-top">
+        <div class="metric-icon">🌡️</div>
+        <div class="metric-name">Temp</div>
+      </div>
+      <div class="metric-value-row">
+        <div id="tempVal" class="metric-val">--</div>
+        <div class="metric-unit">°C</div>
+      </div>
+      <div class="metric-bar-track"><div id="tempBar" class="metric-bar-fill" style="width:0%;background:linear-gradient(90deg,#f472b6,#f9a8d4)"></div></div>
+      <div id="tempTrend" class="metric-trend trend-stable">— loading</div>
+    </div>
+  </div>
+
+  <!-- Action Grid -->
+  <div class="section-label stagger-4">Controls</div>
+  <div class="action-grid stagger-4">
+    <button class="action-btn ripple-target" onclick="openBreathing()"><span class="btn-icon">🧘</span>Breathing</button>
+    <button class="action-btn ripple-target" id="pauseBtn" onclick="togglePause()"><span class="btn-icon">⏸</span>Pause</button>
+    <button class="action-btn ripple-target" onclick="downloadReport()"><span class="btn-icon">📊</span>Report</button>
+    <button class="action-btn ripple-target" onclick="openScorePanel()"><span class="btn-icon">🏅</span>Health Score</button>
+  </div>
+
+  <!-- Chat -->
+  <div class="section-label stagger-5">AI Health Assistant</div>
+  <div class="glass chat-card stagger-5">
+    <div class="chat-topbar">
+      <div class="chat-bot-row">
+        <div class="chat-avatar">🤖</div>
+        <div>
+          <div class="chat-bot-name">Sense AI</div>
+          <div class="chat-bot-status"><div class="status-dot"></div>Online · Vitals-aware</div>
+        </div>
+      </div>
+      <div class="chat-header-btns">
+        <button class="chat-icon-btn" id="micToggleBtn" onclick="toggleVoiceInput()" title="Voice">🎙</button>
+        <button class="chat-icon-btn" onclick="exportChat()" title="Export">💾</button>
+        <button class="chat-icon-btn" onclick="clearChat()" title="Clear">🗑</button>
+      </div>
+    </div>
+
+    <div class="mood-bar">
+      <div class="mood-label">Mood</div>
+      <div class="mood-chips">
+        <button class="mood-chip" onclick="setMood('😊 Great',this)">😊 Great</button>
+        <button class="mood-chip" onclick="setMood('😐 Okay',this)">😐 Okay</button>
+        <button class="mood-chip" onclick="setMood('😔 Low',this)">😔 Low</button>
+        <button class="mood-chip" onclick="setMood('😤 Stressed',this)">😤 Stressed</button>
+        <button class="mood-chip" onclick="setMood('😴 Tired',this)">😴 Tired</button>
+        <button class="mood-chip" onclick="setMood('🤒 Unwell',this)">🤒 Unwell</button>
+      </div>
+    </div>
+
+    <div class="hs-banner" onclick="openScorePanel()">
+      <div class="hs-circle" id="hsCircle"><span id="hsNum">--</span></div>
+      <div class="hs-info">
+        <div class="hs-title">Health Score</div>
+        <div id="hsLabel" style="font-size:12px;font-weight:700">Calculating…</div>
+      </div>
+      <div class="hs-arrow">›</div>
+    </div>
+
+    <div class="context-chip">💡 Ask me anything — I can see your <span>live vitals</span> and give personalised advice</div>
+
+    <div class="chat-messages" id="chatMessages"></div>
+
+    <div class="chat-suggestions" id="chatSuggestions">
+      <span class="suggest-chip" onclick="askSuggestion('stress')">😰 Stress</span>
+      <span class="suggest-chip" onclick="askSuggestion('sleep')">😴 Sleep</span>
+      <span class="suggest-chip" onclick="askSuggestion('bpm')">❤️ BPM</span>
+      <span class="suggest-chip" onclick="askSuggestion('spo2')">🫁 SpO₂</span>
+      <span class="suggest-chip" onclick="askSuggestion('hrv')">💓 HRV</span>
+      <span class="suggest-chip" onclick="askSuggestion('score')">🏅 Score</span>
+      <span class="suggest-chip" onclick="handleDailyTip()">💡 Tip</span>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="chat-input-wrap">
+        <textarea class="chat-textarea" id="q" placeholder="Ask about your health…" rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ask()}"
+          oninput="autoResize(this)"></textarea>
+        <div class="chat-btns">
+          <button class="chat-mic" id="micBtn" onclick="startVoice()">🎙</button>
+          <button class="chat-send" onclick="ask()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /app -->
+
+<!-- ═══ BREATHING MODAL ═══ -->
+<div id="breathingModal">
+  <div class="glass breathing-panel">
+    <div class="breathing-title">🧘 Guided Breathing</div>
+    <div class="breathing-desc">Follow the ring to regulate your nervous system.</div>
+    <div class="breathing-selector">
+      <button class="breath-mode-btn active" onclick="selectBreathMode('478',this)">4-7-8</button>
+      <button class="breath-mode-btn" onclick="selectBreathMode('box',this)">Box</button>
+      <button class="breath-mode-btn" onclick="selectBreathMode('calm',this)">Calm</button>
+    </div>
+    <div class="breath-ring-wrap">
+      <div class="breath-outer"></div>
+      <div id="breathRing"></div>
+      <div class="breath-center">
+        <div id="breathPhase">READY</div>
+        <div id="breathCount">—</div>
+      </div>
+    </div>
+    <div class="breath-cycles-info">Cycles: <span class="breath-cycle-count" id="cycleCount">0</span></div>
+    <div class="breath-progress-wrap"><div id="breathProgress"></div></div>
+    <div class="breath-btns">
+      <button class="breath-btn-start ripple-target" onclick="toggleBreath()" id="breathStartBtn">▶ Start</button>
+      <button class="breath-btn-close" onclick="closeBreathing()">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCORE PANEL ═══ -->
+<div id="scorePanel">
+  <div class="glass score-panel-inner">
+    <div class="score-panel-title">🏅 Health Score</div>
+    <div class="score-panel-sub">Real-time biometric analysis</div>
+    <div class="score-big" id="scoreBig">--</div>
+    <div class="score-grade" id="scoreGrade">Calculating…</div>
+    <div class="score-breakdown" id="scoreBreakdown"></div>
+    <div class="score-insight" id="scoreInsight">Gathering sensor data…</div>
+    <button class="score-close" onclick="closeScorePanel()">Close</button>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   PARTICLE SYSTEM
+═══════════════════════════════════════════ */
+(function(){
+  const canvas = document.getElementById('particleCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const COLORS = ['rgba(0,245,168,', 'rgba(0,184,255,', 'rgba(167,139,250,'];
+
+  function createParticle() {
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.5 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3 - 0.1,
+      alpha: Math.random() * 0.5 + 0.1,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      life: 0,
+      maxLife: Math.random() * 300 + 200,
+    };
+  }
+
+  for (let i = 0; i < 80; i++) particles.push(createParticle());
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach((p, i) => {
+      p.x += p.vx; p.y += p.vy; p.life++;
+      const lifeRatio = p.life / p.maxLife;
+      const fadeAlpha = lifeRatio < 0.1 ? lifeRatio * 10 : lifeRatio > 0.8 ? (1 - lifeRatio) * 5 : 1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color + (p.alpha * fadeAlpha).toFixed(2) + ')';
+      ctx.fill();
+      if (p.life >= p.maxLife || p.x < -10 || p.x > W + 10 || p.y < -10) {
+        particles[i] = createParticle();
+        particles[i].y = H + 5;
+      }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ═══════════════════════════════════════════
+   RIPPLE EFFECT
+═══════════════════════════════════════════ */
+document.addEventListener('click', e => {
+  const target = e.target.closest('.ripple-target');
+  if (!target) return;
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  const rect = target.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+  target.appendChild(r);
+  r.addEventListener('animationend', () => r.remove());
+});
+
+/* ═══════════════════════════════════════════
+   SPLASH → LOGIN
+═══════════════════════════════════════════ */
+setTimeout(() => {
+  const s = document.getElementById('splash');
+  s.classList.add('fade-out');
+  setTimeout(() => {
+    s.style.display = 'none';
+    document.getElementById('loginPage').style.display = 'flex';
+    document.getElementById('loginPage').classList.add('active');
+  }, 600);
+}, 2200);
+
+/* ═══════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════ */
+async function hashPassword(p) {
+  const d = new TextEncoder().encode(p + 'silentsense_salt_v1');
+  const h = await crypto.subtle.digest('SHA-256', d);
+  return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+let users = JSON.parse(localStorage.getItem('ss_users_v2')||'{}');
+let currentUser = null, voiceOn = true, monitorPaused = false;
+let dataArr = [], labelsArr = [], chart = null, monitorInterval = null;
+let prevSpo2=null, prevHrv=null, prevResp=null, prevTemp=null;
+
+function showRegister() {
+  transitionPages('loginPage', 'registerPage');
+}
+function back() {
+  document.getElementById('regForm').style.display = 'block';
+  document.getElementById('regSuccess').style.display = 'none';
+  regUser.value = ''; regPass.value = '';
+  transitionPages('registerPage', 'loginPage');
+}
+
+function transitionPages(fromId, toId) {
+  const from = document.getElementById(fromId);
+  const to = document.getElementById(toId);
+  from.classList.add('page-out');
+  setTimeout(() => {
+    from.style.display = 'none';
+    from.classList.remove('page-out', 'active');
+    to.style.display = 'flex';
+    to.classList.add('active');
+  }, 300);
+}
+
+async function register() {
+  const u = regUser.value.trim(), p = regPass.value;
+  if (!u || !p) { showAuthError('registerPage','Fill in all fields'); return; }
+  if (users[u]) { showAuthError('registerPage','Username already taken'); return; }
+  const h = await hashPassword(p);
+  users[u] = { hash: h, createdAt: Date.now() };
+  localStorage.setItem('ss_users_v2', JSON.stringify(users));
+  document.getElementById('regForm').style.display = 'none';
+  document.getElementById('regSuccess').style.display = 'block';
+  setTimeout(() => back(), 2200);
+}
+
+function showAuthError(pageId, msg) {
+  const page = document.getElementById(pageId);
+  let e = page.querySelector('.auth-err');
+  if (!e) {
+    e = document.createElement('p');
+    e.className = 'auth-err';
+    e.style.cssText = 'color:#ff4d6d;font-size:12px;text-align:center;margin-top:8px;animation:fadeSlideIn 0.3s both;font-family:DM Mono,monospace';
+    page.querySelector('.auth-card').appendChild(e);
+  }
+  e.textContent = msg;
+  const card = page.querySelector('.auth-card');
+  card.style.boxShadow = '0 0 0 1px rgba(255,77,109,0.3), 0 0 24px rgba(255,77,109,0.12)';
+  setTimeout(() => { e.remove(); card.style.boxShadow = ''; }, 2500);
+}
+
+async function login() {
+  const u = loginUser.value.trim(), p = loginPass.value;
+  if (!u || !p) { showAuthError('loginPage','Enter username and password'); return; }
+  const ud = users[u];
+  if (!ud) { showAuthError('loginPage','Invalid username or password'); return; }
+  let valid = false;
+  if (ud.hash) { valid = (await hashPassword(p)) === ud.hash; }
+  else if (ud.pass) {
+    valid = ud.pass === p;
+    if (valid) { users[u] = { hash: await hashPassword(p), createdAt: Date.now() }; localStorage.setItem('ss_users_v2', JSON.stringify(users)); }
+  }
+  if (!valid) { showAuthError('loginPage','Invalid username or password'); return; }
+  currentUser = u;
+  const lp = document.getElementById('loginPage');
+  lp.classList.add('page-out');
+  setTimeout(() => {
+    lp.style.display = 'none'; lp.classList.remove('page-out','active');
+    app.style.display = 'block';
+    welcomeName.innerText = u;
+    startSystem();
+    setTimeout(initChat, 200);
+  }, 300);
+}
+
+function logout() { location.reload(); }
+
+/* ═══════════════════════════════════════════
+   MONITOR SYSTEM
+═══════════════════════════════════════════ */
+function startSystem() {
+  const ctx2 = document.getElementById('myChart').getContext('2d');
+  const grad = ctx2.createLinearGradient(0,0,0,90);
+  grad.addColorStop(0,'rgba(0,245,168,0.25)');
+  grad.addColorStop(1,'rgba(0,245,168,0)');
+  chart = new Chart(ctx2, {
+    type:'line',
+    data:{ labels:labelsArr, datasets:[{ data:dataArr, borderColor:'#00f5a8', borderWidth:1.5, backgroundColor:grad, tension:0.45, pointRadius:3, pointBackgroundColor:'#00f5a8', pointBorderColor:'#030711', pointBorderWidth:1.5, fill:true }] },
+    options:{ animation:{duration:300}, plugins:{legend:{display:false}}, scales:{
+      x:{display:false},
+      y:{min:60,max:130, grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#4a6a7d', font:{family:'DM Mono',size:9}}}
+    }}
+  });
+
+  let currentBpm=75, cycleStep=0;
+  const pattern=[+2,+2,+2,+2,+2,-2,-2,-2,-2,-1];
+  let spo2Base=98, hrvBase=52, respBase=16, tempBase=36.7;
+
+  monitorInterval = setInterval(()=>{
+    if(monitorPaused) return;
+    currentBpm += pattern[cycleStep % pattern.length]; cycleStep++;
+    const bpm = currentBpm;
+    const level = bpm>88?'high':bpm>80?'medium':'low';
+    bpmNum.innerText = bpm;
+
+    const badge = document.getElementById('stressBadge');
+    badge.className = 'stress-badge badge-'+level;
+    badge.innerText = level==='high'?'HIGH':level==='medium'?'MED':'CALM';
+
+    const bar = document.getElementById('stressBar');
+    bar.style.width = level==='high'?'88%':level==='medium'?'52%':'22%';
+
+    const recs={low:['✅','All vitals healthy. Keep it up!'],medium:['⚡','Slight tension detected — try a short breathing exercise.'],high:['🚨','High stress alert — rest and breathe deeply now.']};
+    document.getElementById('recIcon').innerText=recs[level][0];
+    document.getElementById('recText').innerText=recs[level][1];
+    document.getElementById('pulseLabel').innerText=`${bpm} BPM · ${level.charAt(0).toUpperCase()+level.slice(1)} zone`;
+    if(level==='high'&&voiceOn) speechSynthesis.speak(new SpeechSynthesisUtterance('High stress detected. Please rest and breathe.'));
+
+    dataArr.push(bpm); labelsArr.push('');
+    if(dataArr.length>12){dataArr.shift();labelsArr.shift();}
+    chart.update(); updateHealthScore();
+
+    let spo2Delta=(Math.random()-0.5)*0.4+(level==='high'?-0.2:0.1);
+    spo2Base=Math.max(94,Math.min(100,spo2Base+spo2Delta));
+    let spo2=Math.round(spo2Base*10)/10;
+    updateMetric('spo2',spo2,prevSpo2,'%',v=>((v-94)/6)*100,'#00b8ff',v=>v>=97?'normal':v>=95?'low':'critical');
+    prevSpo2=spo2;
+
+    let hrvTarget=level==='high'?28:level==='medium'?45:60;
+    let hrvDelta=(hrvTarget-hrvBase)*0.1+(Math.random()-0.5)*3;
+    hrvBase=Math.max(20,Math.min(80,hrvBase+hrvDelta));
+    let hrv=Math.round(hrvBase);
+    updateMetric('hrv',hrv,prevHrv,'ms',v=>((v-20)/60)*100,'#a78bfa',v=>v>=50?'good':v>=35?'fair':'low');
+    prevHrv=hrv;
+
+    let respDelta=(Math.random()-0.5)*0.8+(level==='high'?0.3:-0.1);
+    respBase=Math.max(12,Math.min(22,respBase+respDelta));
+    let resp=Math.round(respBase*10)/10;
+    updateMetric('resp',resp,prevResp,'br/min',v=>((v-12)/10)*100,'#fb923c',v=>v>=12&&v<=20?'normal':'elevated');
+    prevResp=resp;
+
+    let tempDelta=(Math.random()-0.5)*0.05;
+    tempBase=Math.max(36.0,Math.min(37.5,tempBase+tempDelta));
+    let temp=Math.round(tempBase*10)/10;
+    updateMetric('temp',temp,prevTemp,'°C',v=>((v-36.0)/1.5)*100,'#f472b6',v=>v<37.2?'normal':'elevated');
+    prevTemp=temp;
+  },3000);
+}
+
+function updateMetric(id,val,prevVal,unit,barFn,color,statusFn){
+  document.getElementById(id+'Val').innerText=val;
+  document.getElementById(id+'Bar').style.width=Math.min(100,Math.max(0,barFn(val)))+'%';
+  if(prevVal!==null){
+    const diff=val-prevVal, status=statusFn(val);
+    let h='';
+    if(Math.abs(diff)<0.05) h=`<span class="trend-stable">— ${status}</span>`;
+    else if(diff>0) h=`<span class="trend-up">↑ +${Math.abs(diff).toFixed(1)} · ${status}</span>`;
+    else h=`<span class="trend-down">↓ -${Math.abs(diff).toFixed(1)} · ${status}</span>`;
+    document.getElementById(id+'Trend').innerHTML=h;
+  }
+}
+
+function togglePause(){
+  monitorPaused=!monitorPaused;
+  const btn=document.getElementById('pauseBtn');
+  btn.innerHTML=monitorPaused?'<span class="btn-icon">▶</span>Resume':'<span class="btn-icon">⏸</span>Pause';
+  btn.classList.toggle('active',monitorPaused);
+}
+
+function downloadReport(){
+  const img=chart.toBase64Image();
+  const now=new Date(), bpm=bpmNum.innerText;
+  const spo2=document.getElementById('spo2Val').innerText;
+  const hrv=document.getElementById('hrvVal').innerText;
+  const resp=document.getElementById('respVal').innerText;
+  const temp=document.getElementById('tempVal').innerText;
+  const stress=document.getElementById('stressBadge').innerText;
+  const html=`<html><head><style>body{font-family:system-ui;max-width:640px;margin:40px auto;color:#1e293b;padding:20px}h1{color:#059669;font-size:28px}p{color:#64748b;margin:10px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.metric{background:#f8fafc;border-radius:12px;padding:16px}.mn{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#64748b}.mv{font-size:28px;font-weight:700}.mu{font-size:12px;color:#94a3b8}img{width:100%;border-radius:12px;margin-top:20px}.footer{font-size:12px;color:#94a3b8;text-align:center;margin-top:20px}</style></head><body><h1>SilentSense Report</h1><p>${now.toLocaleString()} · User: <strong>${currentUser}</strong></p><div class="grid"><div class="metric"><div class="mn">Heart Rate</div><div class="mv">${bpm}</div><div class="mu">BPM</div></div><div class="metric"><div class="mn">SpO₂</div><div class="mv">${spo2}</div><div class="mu">%</div></div><div class="metric"><div class="mn">HRV</div><div class="mv">${hrv}</div><div class="mu">ms</div></div><div class="metric"><div class="mn">Resp Rate</div><div class="mv">${resp}</div><div class="mu">br/min</div></div><div class="metric"><div class="mn">Temp</div><div class="mv">${temp}</div><div class="mu">°C</div></div><div class="metric"><div class="mn">Stress</div><div class="mv">${stress}</div><div class="mu">level</div></div></div><img src="${img}"><div class="footer">SilentSense AI · Data simulated</div></body></html>`;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download='silentsense-report.html';
+  a.click();
+}
+
+function toggleVoice(){
+  voiceOn=!voiceOn;
+  const btn=document.getElementById('voiceBtn');
+  btn.innerHTML=voiceOn?'🔊':'🔇';
+  btn.classList.toggle('active',voiceOn);
+}
+function toggleMode(){document.body.classList.toggle('light-mode');}
+
+/* ═══════════════════════════════════════════
+   BREATHING ENGINE
+═══════════════════════════════════════════ */
+const breathModes={
+  '478':{label:'4-7-8',phases:[{name:'INHALE',dur:4},{name:'HOLD',dur:7},{name:'EXHALE',dur:8}]},
+  'box':{label:'Box',phases:[{name:'INHALE',dur:4},{name:'HOLD',dur:4},{name:'EXHALE',dur:4},{name:'HOLD',dur:4}]},
+  'calm':{label:'Calm',phases:[{name:'INHALE',dur:5},{name:'EXHALE',dur:6}]}
+};
+let breathMode='478',breathRunning=false,breathTimer=null,completedCycles=0,currentPhaseIdx=0,progressInterval=null,progressStart=null;
+
+function selectBreathMode(m,btn){
+  if(breathRunning)return;
+  breathMode=m;
+  document.querySelectorAll('.breath-mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('breathPhase').innerText='READY';
+  document.getElementById('breathCount').innerText='—';
+  document.getElementById('breathProgress').style.width='0%';
+  document.getElementById('cycleCount').innerText='0';
+  completedCycles=0; currentPhaseIdx=0;
+}
+function openBreathing(){document.getElementById('breathingModal').classList.add('open');}
+function closeBreathing(){stopBreath();document.getElementById('breathingModal').classList.remove('open');}
+function toggleBreath(){breathRunning?stopBreath():startBreath();}
+function startBreath(){
+  breathRunning=true;
+  document.getElementById('breathStartBtn').innerText='⏹ Stop';
+  currentPhaseIdx=0; completedCycles=0;
+  document.getElementById('cycleCount').innerText='0';
+  runPhase();
+}
+function stopBreath(){
+  breathRunning=false; clearTimeout(breathTimer); clearInterval(progressInterval);
+  document.getElementById('breathStartBtn').innerText='▶ Start';
+  document.getElementById('breathPhase').innerText='READY';
+  document.getElementById('breathCount').innerText='—';
+  document.getElementById('breathProgress').style.width='0%';
+  const ring=document.getElementById('breathRing');
+  ring.style.transition='transform 0.5s ease'; ring.style.transform='scale(0.6)';
+}
+function runPhase(){
+  if(!breathRunning)return;
+  const phases=breathModes[breathMode].phases, phase=phases[currentPhaseIdx], dur=phase.dur;
+  document.getElementById('breathPhase').innerText=phase.name;
+  const ring=document.getElementById('breathRing');
+  ring.style.transition=`transform ${dur}s ease-in-out`;
+  if(phase.name==='INHALE') ring.style.transform='scale(1)';
+  else if(phase.name==='EXHALE') ring.style.transform='scale(0.6)';
+  document.getElementById('breathCount').innerText=dur;
+  clearInterval(progressInterval); progressStart=Date.now();
+  progressInterval=setInterval(()=>{
+    const elapsed=(Date.now()-progressStart)/1000;
+    document.getElementById('breathProgress').style.width=Math.min(100,(elapsed/dur)*100)+'%';
+    document.getElementById('breathCount').innerText=Math.max(0,Math.ceil(dur-elapsed));
+    if(elapsed>=dur)clearInterval(progressInterval);
+  },100);
+  breathTimer=setTimeout(()=>{
+    if(!breathRunning)return;
+    currentPhaseIdx++;
+    if(currentPhaseIdx>=phases.length){currentPhaseIdx=0;completedCycles++;document.getElementById('cycleCount').innerText=completedCycles;}
+    runPhase();
+  },dur*1000);
+}
+
+/* ═══════════════════════════════════════════
+   CHAT ENGINE
+═══════════════════════════════════════════ */
+let chatHistory=[],currentMood=null,healthScore=null,alertsSent={high:false,lowSpo2:false};
+
+function getVitalsSnapshot(){return{bpm:parseInt(document.getElementById('bpmNum')?.innerText)||null,spo2:parseFloat(document.getElementById('spo2Val')?.innerText)||null,hrv:parseInt(document.getElementById('hrvVal')?.innerText)||null,resp:parseFloat(document.getElementById('respVal')?.innerText)||null,temp:parseFloat(document.getElementById('tempVal')?.innerText)||null,stress:document.getElementById('stressBadge')?.innerText||null,mood:currentMood};}
+
+function computeHealthScore(v){
+  if(!v.bpm)return null;
+  let s={};
+  s.heartRate=v.bpm<=80?100:v.bpm<=90?80:v.bpm<=100?60:40;
+  s.oxygen=!v.spo2?80:v.spo2>=98?100:v.spo2>=96?85:v.spo2>=94?65:40;
+  s.hrv=!v.hrv?80:v.hrv>=60?100:v.hrv>=45?85:v.hrv>=30?65:45;
+  s.resp=!v.resp?80:v.resp>=12&&v.resp<=16?100:v.resp<=20?78:50;
+  s.temp=!v.temp?80:v.temp<37.2?100:v.temp<37.5?75:50;
+  const pen=v.stress==='HIGH'?-12:v.stress==='MEDIUM'?-5:0;
+  const avg=Object.values(s).reduce((a,b)=>a+b,0)/Object.keys(s).length;
+  return{total:Math.max(10,Math.min(100,Math.round(avg+pen))),breakdown:s};
+}
+
+function updateHealthScore(){
+  const v=getVitalsSnapshot(), result=computeHealthScore(v);
+  if(!result)return;
+  healthScore=result;
+  const{total,breakdown}=result;
+  const grade=total>=90?'🌟 Excellent':total>=75?'✅ Good':total>=60?'⚡ Fair':'⚠️ Needs attention';
+  const color=total>=90?'#00f5a8':total>=75?'#00b8ff':total>=60?'#ffb830':'#ff4d6d';
+  document.getElementById('hsNum').innerText=total; document.getElementById('hsNum').style.color=color;
+  document.getElementById('hsLabel').innerText=grade;
+  document.getElementById('hsCircle').style.background=`conic-gradient(${color} ${total}%, rgba(255,255,255,0.05) ${total}%)`;
+  document.getElementById('scoreBig').innerText=total; document.getElementById('scoreBig').style.color=color;
+  document.getElementById('scoreGrade').innerText=grade;
+  const lbs={heartRate:'❤️ Heart Rate',oxygen:'🫁 SpO₂',hrv:'💓 HRV',resp:'🌬️ Resp.',temp:'🌡️ Temp'};
+  const clrs={heartRate:'#00f5a8',oxygen:'#00b8ff',hrv:'#a78bfa',resp:'#fb923c',temp:'#f472b6'};
+  document.getElementById('scoreBreakdown').innerHTML=Object.entries(breakdown).map(([k,v])=>`<div class="score-row"><div class="score-row-label">${lbs[k]||k}</div><div class="score-row-bar"><div class="score-row-fill" style="width:${v}%;background:${clrs[k]||'#00f5a8'}"></div></div><div class="score-row-val" style="color:${clrs[k]||'#00f5a8'}">${v}</div></div>`).join('');
+  document.getElementById('scoreInsight').innerText=total>=90?'All biometrics in excellent range. Keep it up!':total>=75?'Vitals look good. HRV or stress improvements could push you to excellent.':total>=60?'Some metrics need attention. Try breathing + hydration.':'Multiple vitals outside ideal. Rest and breathe deeply now.';
+  const snap=getVitalsSnapshot();
+  if(snap.stress==='HIGH'&&!alertsSent.high){alertsSent.high=true;setTimeout(()=>addBotMessage(`🚨 <strong>Alert:</strong> High stress detected (BPM ${snap.bpm}). A 2-min breathing session can help right now.`,'alert',['🧘 Open breathing guide','⚡ Quick stress tips']),800);}
+  else if(snap.stress!=='HIGH'){alertsSent.high=false;}
+}
+
+function openScorePanel(){document.getElementById('scorePanel').classList.add('open');}
+function closeScorePanel(){document.getElementById('scorePanel').classList.remove('open');}
+
+function setMood(mood,btn){
+  currentMood=mood;
+  document.querySelectorAll('.mood-chip').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const replies={'😊 Great':['Glad you\'re feeling great! 🌟 Your vitals back that up — keep doing what you\'re doing.',[]],
+    '😐 Okay':['Okay days are totally valid. A short walk or glass of water can shift things. 💧',['💧 Hydration tips','⚡ Energy boost tips']],
+    '😔 Low':['I hear you. Low mood can show up in HRV. Want suggestions to gently lift your energy?',['🎵 Mood booster tips','☀️ What helps low mood?']],
+    '😤 Stressed':['I can see elevated readings too. The Guided Breathing tool can provide immediate relief. 🧘',['🧘 Open breathing guide','⚡ Quick stress tips']],
+    '😴 Tired':['Fatigue shows up in your HRV. Prioritise sleep tonight — even 20 min extra helps. 😴',['🌙 Sleep hygiene checklist','⚡ Energy boost tips']],
+    '🤒 Unwell':['Sorry to hear that. Monitor your temp and SpO₂ closely. If symptoms persist, please see a doctor. 🏥',['🌡️ Fever guide','🏥 When to see a doctor']],};
+  const[text,actions]=replies[mood]||['Thanks for sharing!',[]];
+  setTimeout(()=>addBotMessage(text,'insight',actions),350);
+}
+
+/* Knowledge Base */
+const kb={
+  stress:{kw:['stress','anxious','anxiety','tense','tension','overwhelmed','worried','panic','nervous'],reply:(v)=>`🧘 <strong>Stress Relief:</strong><br>• 4-7-8 breathing: inhale 4s, hold 7s, exhale 8s<br>• 5-min outdoor walk<br>• Cold water on your wrists<br>• Name 5 things you can see${v.bpm>88?`<br><br>📊 <em>Your BPM is <strong>${v.bpm}</strong> — elevated, confirming stress response.</em>`:''}`,actions:['🧘 Open breathing guide','💊 What causes stress?','📉 How to lower BPM']},
+  sleep:{kw:['sleep','tired','insomnia','rest','fatigue','drowsy','nap','wake'],reply:(v)=>`😴 <strong>Sleep Optimisation:</strong><br>• 7–9 hours, same wake time daily<br>• No screens 60 min before bed<br>• Room temp 16–19°C optimal<br>• No caffeine/alcohol after 2pm${v.hrv&&v.hrv<40?`<br><br>📊 <em>HRV is <strong>${v.hrv}ms</strong> — low, often signals poor recovery.</em>`:''}`,actions:['🌙 Sleep hygiene checklist','😮‍💨 Breathing for sleep','📈 How to improve HRV']},
+  bpm:{kw:['bpm','heart rate','pulse','heartbeat','beats per minute','tachycardia','bradycardia'],reply:(v)=>`❤️ <strong>Heart Rate Guide:</strong><br>• Resting normal: <strong>60–100 BPM</strong><br>• Athletes: 40–60 BPM<br>• &gt;100 at rest = tachycardia<br>• Stress, caffeine, dehydration raise it${v.bpm?`<br><br>📊 <em>Currently: <strong>${v.bpm} BPM</strong> — ${v.bpm<60?'bradycardia range':v.bpm<=100?'normal ✅':'elevated ⚠️'}.</em>`:''}`,actions:['📉 How to lower BPM','☕ Caffeine & heart health','🏃 Exercise & BPM']},
+  spo2:{kw:['spo2','spo₂','oxygen','saturation','o2','blood oxygen'],reply:(v)=>`🫁 <strong>SpO₂ Guide:</strong><br>• Normal: <strong>95–100%</strong><br>• 90–94%: low, consult doctor<br>• Below 90%: medical emergency<br>• Deep breathing improves it within minutes${v.spo2?`<br><br>📊 <em>Yours: <strong>${v.spo2}%</strong> — ${v.spo2>=97?'excellent ✅':v.spo2>=95?'normal':'below normal ⚠️'}.</em>`:''}`,actions:['🌬️ Improve SpO₂ now','🧘 Open breathing guide','🏥 When to see a doctor']},
+  hrv:{kw:['hrv','heart rate variability','variability','recovery'],reply:(v)=>`💓 <strong>HRV Explained:</strong><br>• Measures variation between heartbeats<br>• Higher = better resilience & recovery<br>• Typical: 20–80ms (age/fitness dependent)<br>• Improved by sleep, meditation, aerobic exercise${v.hrv?`<br><br>📊 <em>Yours: <strong>${v.hrv}ms</strong> — ${v.hrv>=60?'great!':v.hrv>=40?'average':'below average — rest advised'}.</em>`:''}`,actions:['📈 How to improve HRV','🧘 HRV & meditation','😴 HRV & sleep quality']},
+  breathing:{kw:['breath','breathing','inhale','exhale','respiratory','resp rate','hyperventilat'],reply:(v)=>`🌬️ <strong>Breathing Science:</strong><br>• Normal rate: <strong>12–20 breaths/min</strong><br>• &lt;10/min activates calm system<br>• Box breathing 4-4-4-4 for acute stress<br>• Nasal &gt; mouth for oxygen efficiency${v.resp?`<br><br>📊 <em>Your rate: <strong>${v.resp} br/min</strong> — ${v.resp>=12&&v.resp<=20?'normal ✅':'elevated ⚠️'}.</em>`:''}`,actions:['🧘 Open breathing guide','📦 Box breathing guide','🌬️ Improve SpO₂ now']},
+  diet:{kw:['diet','food','eat','nutrition','meal','calorie','vitamin','supplement','omega'],reply:()=>`🥦 <strong>Heart-Healthy Nutrition:</strong><br>• Leafy greens — nitrates lower blood pressure<br>• Omega-3s (salmon, walnuts) — cut inflammation<br>• Berries — antioxidants protect vessels<br>• Limit processed sugars, trans fats, sodium<br>• Dark chocolate (70%+) boosts nitric oxide 🍫`,actions:['☕ Caffeine & heart health','🧂 Sodium & blood pressure','💧 Hydration tips']},
+  exercise:{kw:['exercise','workout','gym','fitness','active','run','walk','cardio','strength','hiit'],reply:(v)=>`🏃 <strong>Exercise Guidelines:</strong><br>• 150 min/week moderate cardio<br>• 75 min/week vigorous exercise<br>• Strength training 2x/week<br>• Target BPM: 50–85% of max (220 − age)${v.bpm&&v.bpm>95?`<br><br>⚠️ <em>BPM is ${v.bpm} — wait until it normalises before intense exercise.</em>`:''}`,actions:['🔥 HIIT benefits','🧘 Rest & recovery','❤️ Exercise & heart rate']},
+  meditation:{kw:['meditat','mindful','calm','zen','visuali'],reply:()=>`🧘 <strong>Meditation Benefits:</strong><br>• 5 min/day measurably reduces cortisol<br>• Body scan: relax each muscle group systematically<br>• Loving-kindness reduces cardiovascular reactivity<br>• Consistency beats duration<br>• Try: Calm, Headspace, Insight Timer`,actions:['💓 Meditation & HRV','🧠 Meditation & brain','🕐 5-min beginner routine']},
+  hydration:{kw:['water','hydrat','drink','thirsty','dehydrat'],reply:(v)=>`💧 <strong>Hydration Guide:</strong><br>• Aim: 35ml per kg bodyweight daily<br>• Dehydration raises BPM by 8–10 beats<br>• Signs: dark urine, dry lips, headache<br>• Start day with 500ml on waking${v.bpm&&v.bpm>85?`<br><br>💧 <em>Your BPM of ${v.bpm} may partly reflect dehydration.</em>`:''}`,actions:['🌡️ Electrolytes explained','🏃 Hydration during exercise','☕ Does coffee dehydrate?']},
+  panic:{kw:['panic','attack','chest pain','cant breathe','racing heart','terror'],reply:()=>`🚨 <strong>Panic Attack — Right Now:</strong><br>1. Sit or lie down somewhere safe<br>2. Breathe in 4 counts, out 6<br>3. Ground: name 5 things you can see<br>4. Cold water on face slows heart rate fast<br>5. Remind yourself: <em>this will pass, I am safe ✅</em>`,actions:['🧘 Open breathing guide','🏥 When to see a doctor']},
+  temp:{kw:['temperature','fever','temp','hot','sweating','chills'],reply:(v)=>`🌡️ <strong>Body Temperature:</strong><br>• Normal: <strong>36.1–37.2°C</strong><br>• Low-grade fever: 37.3–38°C<br>• High fever: &gt;39°C — seek care<br>• Hypothermia: &lt;35°C — emergency${v.temp?`<br><br>📊 <em>Yours: <strong>${v.temp}°C</strong> — ${v.temp<37.2?'normal ✅':v.temp<37.5?'slightly elevated ⚠️':'fever range 🚨'}.</em>`:''}`,actions:['💊 Fever management','🏥 When to see a doctor']},
+  score:{kw:['score','health score','my health','overall','how am i doing','my vitals','check vitals'],reply:(v)=>{const s=computeHealthScore(v);if(!s)return '🏅 Score still calculating — make sure monitoring is active!';const g=s.total>=90?'Excellent 🌟':s.total>=75?'Good ✅':s.total>=60?'Fair ⚡':'Needs attention ⚠️';return`🏅 <strong>Health Score: ${s.total}/100 — ${g}</strong><br>• ❤️ Heart Rate: ${s.breakdown.heartRate}/100<br>• 🫁 SpO₂: ${s.breakdown.oxygen}/100<br>• 💓 HRV: ${s.breakdown.hrv}/100<br>• 🌬️ Resp: ${s.breakdown.resp}/100<br>• 🌡️ Temp: ${s.breakdown.temp}/100<br><br>Tap the score banner for full breakdown.`;},actions:['📈 How to improve my score','🧘 Quick wins today']},
+  caffeine:{kw:['caffeine','coffee','tea','energy drink','espresso'],reply:(v)=>`☕ <strong>Caffeine & Heart:</strong><br>• Safe limit: 400mg/day (≈4 cups coffee)<br>• Raises BPM 5–10 beats temporarily<br>• Half-life 5–7h — affects sleep if after 2pm<br>• Can trigger arrhythmia in sensitive people${v.bpm&&v.bpm>85?`<br><br>⚠️ <em>With BPM at ${v.bpm}, additional caffeine is not advised now.</em>`:''}`,actions:['😴 Caffeine & sleep','📉 How to lower BPM']},
+  alcohol:{kw:['alcohol','wine','beer','spirits','drinking'],reply:()=>`🍷 <strong>Alcohol & Heart:</strong><br>• Raises BPM and BP acutely<br>• Crashes HRV overnight — disrupts REM sleep<br>• Heavy use linked to cardiomyopathy<br>• Low-risk: &lt;14 units/week with dry days`,actions:['😴 Alcohol & sleep','💓 Alcohol & HRV']},
+  posture:{kw:['posture','sit','back','neck','spine','ergonomic','sitting all day','desk'],reply:()=>`🪑 <strong>Posture & Health:</strong><br>• Prolonged sitting raises cardiovascular risk<br>• Stand/walk 5 min every 45 min<br>• Poor posture compresses lungs → lower SpO₂<br>• Shoulder rolls + chin tucks improve circulation`,actions:['🚶 Movement break tips','🌬️ Posture & breathing']},
+  weight:{kw:['weight','bmi','overweight','obesity','body composition'],reply:()=>`⚖️ <strong>Weight & Heart:</strong><br>• 10% weight loss reduces resting BPM by ~5<br>• Focus: consistent movement + whole foods over crash dieting<br>• HRV and BPM improve significantly with even modest loss`,actions:['🥦 Diet tips','🏃 Exercise tips']},
+  doctor:{kw:['doctor','hospital','urgent','should i see a doctor','seek help'],reply:()=>`🏥 <strong>When to Seek Medical Care:</strong><br>• BPM consistently &gt;110 or &lt;45 at rest<br>• SpO₂ below 94% for more than a few minutes<br>• Chest pain, pressure, or tightness<br>• Fever above 39°C for 2+ days<br><br>⚠️ This app does not replace medical advice.`,actions:['🚨 Emergency symptoms','📋 What to tell your doctor']},
+};
+
+const actionReplies={
+  '🧘 Open breathing guide':()=>{openBreathing();return'✅ Breathing guide opened! Choose 4-7-8, Box, or Calm then press Start.';},
+  '🧘 Start breathing session':()=>{openBreathing();return'✅ Breathing session started! Follow the ring animation.';},
+  '🧘 Open breathing':()=>{openBreathing();return'✅ Opening breathing guide now!';},
+  '📦 Box breathing guide':()=>`📦 <strong>Box Breathing (4-4-4-4):</strong><br>1. Inhale through nose — 4 counts<br>2. Hold breath — 4 counts<br>3. Exhale through mouth — 4 counts<br>4. Hold empty — 4 counts<br>Repeat 4–8 cycles. Used by Navy SEALs for acute stress. Feel it in 3–5 min.`,
+  '😮‍💨 Breathing for sleep':()=>`😴 <strong>Breathing to Fall Asleep:</strong><br>• 4-7-8: 4 in, 7 hold, 8 out — signals nervous system to sleep<br>• Extend every exhale to 2× the inhale length<br>• Humming on exhale activates the vagus nerve<br>• 5–10 cycles typically induces drowsiness`,
+  '🫁 Nasal vs mouth breathing':()=>`👃 <strong>Nasal vs Mouth Breathing:</strong><br>• Nasal filters, humidifies and warms air; produces nitric oxide<br>• Mouth breathing raises BPM and worsens SpO₂ during sleep<br>• Nasal breathing during exercise improves endurance 10–15%`,
+  '🌬️ Improve SpO₂ now':()=>`🫁 <strong>Boost SpO₂ Right Now:</strong><br>1. Sit or stand upright (slouching compresses lungs −2–4%)<br>2. Take 5 slow belly breaths — belly pushes OUT on inhale<br>3. Open a window or step outside<br>4. Loosen any tight clothing on chest`,
+  '🫁 SpO₂ & COVID':()=>`🦠 <strong>SpO₂ & Illness:</strong><br>• COVID-19 causes "silent hypoxia" — SpO₂ drops without feeling breathless<br>• Monitor SpO₂ every few hours when unwell<br>• Alert levels: &lt;95% = low, &lt;92% = seek urgent care`,
+  '🏔️ SpO₂ at altitude':()=>`⛰️ <strong>SpO₂ at Altitude:</strong><br>• Every 1,000m reduces SpO₂ ~1%<br>• At 3,000m: expect 90–94% (normal for altitude)<br>• Ascend max 500m/day above 3,000m<br>• Descend immediately if SpO₂ drops below 85%`,
+  '📉 How to lower BPM':(v)=>`⬇️ <strong>Lower Your BPM Now:</strong><br>• Slow exhale (longer than inhale) triggers vagal brake<br>• Splash cold water on your face — activates dive reflex<br>• Lie down and elevate legs slightly<br>• Progressive muscle relaxation${v&&v.bpm>90?`<br><br>📊 <em>Your BPM is <strong>${v.bpm}</strong> right now — try the breathing guide.</em>`:''}`,
+  '🏃 Exercise & BPM':()=>`🏃 <strong>Exercise & Heart Rate:</strong><br>• Target zone: 50–85% of max BPM (220 − age)<br>• Regular cardio lowers resting BPM by 5–15 over time<br>• Cool-down properly — BPM should return to normal within 5 min`,
+  '😰 High BPM causes':()=>`⚠️ <strong>What Raises BPM:</strong><br>• Stress & anxiety (cortisol + adrenaline)<br>• Caffeine (blocks adenosine receptors)<br>• Dehydration (heart works harder)<br>• Fever (each 1°C raises BPM ~10 beats)`,
+  '❤️ Exercise & heart rate':()=>`❤️ <strong>How Exercise Changes Heart Rate:</strong><br>• Consistent training makes the heart more efficient (lower resting BPM)<br>• Athletes can have resting BPM as low as 40<br>• Recovery: BPM should drop 20+ beats in first minute after stopping`,
+  '☕ Caffeine & heart health':(v)=>`☕ <strong>Caffeine & Your Heart:</strong><br>• Safe limit: 400mg/day ≈ 4 cups coffee<br>• Raises BPM 5–10 beats for 3–5 hours<br>• Half-life: 5–7h — cut off by 2pm for better sleep<br>• Can trigger arrhythmia in sensitive people${v&&v.bpm>88?`<br><br>⚠️ <em>Your BPM is ${v.bpm} — skip caffeine right now.</em>`:''}`,
+  '📈 How to improve HRV':()=>`📈 <strong>HRV Improvement Plan:</strong><br>• 😴 Sleep 7–9h consistently (single biggest driver)<br>• 🧘 10 min meditation daily — HRV improves within a week<br>• 🏃 Aerobic exercise 3–5×/week (not too intense)<br>• 🚿 Cold showers: 30–60s cold water stimulates vagal tone<br>• 🍷 Avoid alcohol — crashes HRV overnight`,
+  '🧘 HRV & meditation':()=>`🧘 <strong>Meditation & HRV:</strong><br>• Even a single 10-min session raises HRV immediately<br>• 8 weeks of daily meditation increases baseline HRV 15–20%<br>• Slow breathing at 5–6 breaths/min is the mechanism`,
+  '😴 HRV & sleep quality':()=>`😴 <strong>HRV & Sleep Connection:</strong><br>• HRV is highest during deep slow-wave sleep (NREM stage 3)<br>• Poor sleep reduces next-day HRV by 30–50%<br>• Low morning HRV = rest day`,
+  '🌙 Sleep hygiene checklist':()=>`🌙 <strong>Complete Sleep Checklist:</strong><br>✅ Same bedtime AND wake time every day<br>✅ Dark room — blackout blinds<br>✅ Cool temperature 16–19°C<br>✅ No screens 60 min before bed<br>✅ No caffeine after 2pm<br>✅ No alcohol within 3h of sleep<br>✅ Magnesium glycinate 200–400mg`,
+  '💤 Nap science':()=>`😴 <strong>The Science of Napping:</strong><br>• <strong>Power nap (10–20 min):</strong> Boosts alertness, no grogginess<br>• <strong>90 min nap:</strong> Full sleep cycle — best for creativity<br>• Best time: 1–3pm (natural circadian dip)<br>• Avoid napping after 4pm`,
+  '😴 Caffeine & sleep':()=>`☕ <strong>Caffeine & Sleep:</strong><br>• Caffeine blocks adenosine (the sleep pressure chemical)<br>• Half-life is 5–7 hours — coffee at 3pm = half in your system at 10pm<br>• Disrupts deep NREM sleep even if you fall asleep easily`,
+  '😴 Alcohol & sleep':()=>`🍷 <strong>Alcohol & Sleep:</strong><br>• Helps you fall asleep but fragments sleep in second half<br>• Suppresses REM — reduces HRV overnight by 20–40%<br>• Abstaining 7 days restores HRV to baseline in most people`,
+  '😴 Sleep tips':()=>`😴 <strong>Top Sleep Tips:</strong><br>• Keep a consistent schedule — same wake time matters most<br>• Get 10 min of morning sunlight — sets your circadian rhythm<br>• Exercise helps sleep but not within 2h of bedtime<br>• Cool, dark, quiet room = optimal sleep environment`,
+  '☀️ Morning routine tips':()=>`🌅 <strong>Morning Routine for Heart Health:</strong><br>• Get sunlight within 30 min of waking<br>• Drink 500ml water before coffee<br>• Light movement raises HRV gently<br>• Avoid phone notifications for first 30 min`,
+  '💊 What causes stress?':()=>`🧠 <strong>The Biology of Stress:</strong><br>• Stressor triggers amygdala → releases cortisol + adrenaline<br>• Chronic stress suppresses immune system, disrupts digestion<br>• Sleep deprivation amplifies stress response 3×<br>• Exercise is the most evidence-backed antidote`,
+  '⚡ Quick stress tips':()=>`⚡ <strong>Immediate Stress Relief:</strong><br>• 4-7-8 breathing ×3 — works in 90 seconds<br>• Hum or sing — activates the vagus nerve directly<br>• Squeeze and slowly release fists ×10<br>• 5-4-3-2-1 grounding: name 5 things you see, 4 you hear`,
+  '😴 Stress & sleep link':()=>`🔄 <strong>Stress ↔ Sleep Cycle:</strong><br>• High cortisol at night delays sleep onset and reduces deep sleep<br>• Poor sleep raises cortisol next day — vicious cycle<br>• Breaking: consistent bedtime + evening breathing routine`,
+  '🥦 Diet tips':()=>`🥦 <strong>Heart-Healthy Eating:</strong><br>• Leafy greens — dietary nitrates lower blood pressure<br>• Fatty fish 2×/week — omega-3s reduce inflammation<br>• Berries daily — anthocyanins protect arterial walls<br>• Limit ultra-processed food — linked to higher BPM and BP`,
+  '🧂 Sodium & blood pressure':()=>`🧂 <strong>Sodium & Heart Health:</strong><br>• WHO recommends &lt;2,000mg sodium/day<br>• Average person consumes 3,400mg — 70% from processed food<br>• Every 1,000mg reduction can lower systolic BP by 5–6 mmHg<br>• Hidden sources: bread, cheese, sauces, canned goods`,
+  '🫐 Best antioxidant foods':()=>`🫐 <strong>Top Antioxidant Foods:</strong><br>• Blueberries — highest ORAC score<br>• Dark chocolate (70%+) — flavonoids improve endothelial function<br>• Green tea — EGCG reduces oxidative stress<br>• Turmeric + black pepper — potent anti-inflammatory`,
+  '🥦 Best diet for heart health':()=>`❤️ <strong>Best Diet for Heart Health:</strong><br>• Mediterranean diet has the strongest cardiovascular evidence<br>• DASH diet specifically lowers blood pressure<br>• Avoid: trans fats, excess saturated fat, added sugars`,
+  '💧 Hydration tips':()=>`💧 <strong>Hydration for Heart Health:</strong><br>• Dehydration raises BPM 8–10 beats as heart compensates<br>• Aim: 35ml × body weight in kg per day<br>• Signs: dark urine, dry mouth, headache, fatigue<br>• Drink 500ml first thing in the morning`,
+  '🌡️ Electrolytes explained':()=>`⚡ <strong>Electrolytes & Heart Function:</strong><br>• <strong>Potassium:</strong> heart rhythm — bananas, avocado, potatoes<br>• <strong>Magnesium:</strong> reduces BPM and BP — nuts, seeds, dark chocolate<br>• <strong>Sodium:</strong> fluid balance — excess raises blood pressure<br>• Sports drinks aren't needed unless sweating heavily for 60+ min`,
+  '☕ Does coffee dehydrate?':()=>`☕ <strong>Coffee & Hydration:</strong><br>• Mild diuretic — but the water in coffee offsets this<br>• Net hydration from coffee is positive if drinking 1–3 cups<br>• Solution: drink a glass of water alongside every coffee`,
+  '🏃 Hydration during exercise':()=>`💧 <strong>Hydration During Exercise:</strong><br>• Drink 400–600ml 2h before exercising<br>• During: 150–250ml every 15–20 min<br>• After: 500ml for every 0.5kg of bodyweight lost`,
+  '🏃 Exercise tips':()=>`🏃 <strong>Exercise for Heart Health:</strong><br>• 150 min/week moderate OR 75 min vigorous cardio<br>• Strength training 2×/week<br>• Even 10 min of walking has measurable cardiovascular benefits<br>• Monitor BPM: target 50–70% max for fat burning`,
+  '🔥 HIIT benefits':()=>`🔥 <strong>HIIT Benefits:</strong><br>• Equivalent cardiovascular benefits in half the time<br>• Raises metabolic rate for 24–48h after session<br>• Protocol: 20–40s hard effort, 20–40s rest, repeat 8–10 times<br>• ⚠️ Not recommended if BPM is currently elevated`,
+  '🏋️ Strength vs cardio':()=>`⚖️ <strong>Strength vs Cardio:</strong><br>• <strong>Cardio:</strong> lowers resting BPM, improves HRV<br>• <strong>Strength:</strong> improves insulin sensitivity, raises metabolism<br>• <strong>Best:</strong> both — 3× cardio + 2× strength per week`,
+  '🧘 Rest & recovery':()=>`🔄 <strong>Rest & Recovery:</strong><br>• Muscles grow during rest, not during exercise<br>• Monitor HRV: if low, take an active rest day (walk/yoga)<br>• Overtraining signs: fatigue, elevated resting BPM, poor mood`,
+  '💓 Meditation & HRV':()=>`💓 <strong>Meditation & HRV:</strong><br>• 10 min slow breathing meditation raises HRV within that session<br>• 8 weeks of daily practice increases baseline HRV 15–20%<br>• Best technique for HRV: slow breathing at 5–6 breaths/min`,
+  '🧠 Meditation & brain':()=>`🧠 <strong>Meditation & Brain Health:</strong><br>• Increases grey matter in prefrontal cortex (decision-making)<br>• Shrinks the amygdala (fear/stress centre) with consistent practice<br>• Improves attention span and working memory`,
+  '🕐 5-min beginner routine':()=>`🕐 <strong>5-Minute Beginner Meditation:</strong><br>1. Sit comfortably, spine straight, eyes closed<br>2. Breathe naturally — notice the sensation at nostrils<br>3. Count breaths: in = 1, out = 2... up to 10, restart<br>4. When mind wanders, gently return to counting<br>5. Open eyes slowly after 5 min<br><br>💡 Do this every morning before your phone.`,
+  '🧠 Why panic attacks happen':()=>`🧠 <strong>Why Panic Attacks Happen:</strong><br>• The amygdala misidentifies a harmless trigger as a threat<br>• Triggers adrenaline cascade: BPM spikes, breathing quickens<br>• Hyperventilation lowers CO₂, causing tingling and dizziness<br>• The panic is real, but the danger isn't`,
+  '💓 Alcohol & HRV':()=>`🍷 <strong>Alcohol's Effect on HRV:</strong><br>• Even 1–2 drinks reduces overnight HRV by 15–30%<br>• Suppresses slow-wave sleep and REM — both critical for recovery<br>• Dry days restore HRV within 48–72h`,
+  '🏃 Hangover recovery tips':()=>`🏃 <strong>Hangover Recovery:</strong><br>• 500ml water + pinch of salt + lemon (electrolytes)<br>• Eat easily digestible carbs: toast, banana, rice<br>• B vitamins depleted by alcohol — replenish<br>• Sleep is the only true cure`,
+  '🚶 Movement break tips':()=>`🚶 <strong>Movement Breaks at Work:</strong><br>• Set a timer every 45 min — stand and walk for 5 min<br>• Walk and talk — take calls standing or walking<br>• 8,000–10,000 steps/day is the evidence-backed longevity target`,
+  '🌬️ Posture & breathing':()=>`🪑 <strong>How Posture Affects Breathing:</strong><br>• Slouching compresses diaphragm — reduces lung volume by 30%<br>• This directly lowers SpO₂ and raises breathing rate<br>• Fix: chin tucks, chest opening stretches, strengthening upper back`,
+  '🏃 Cardio for weight loss':()=>`🏃 <strong>Cardio for Weight Management:</strong><br>• Moderate intensity (50–70% max BPM) burns fat most efficiently<br>• Combine with strength training — muscle raises resting metabolism<br>• 30 min 5× week beats 3h once a week`,
+  '📊 What is a healthy BMI?':()=>`📊 <strong>BMI & Its Limitations:</strong><br>• BMI 18.5–24.9 = healthy, 25–29.9 = overweight<br>• BMI doesn't distinguish muscle from fat<br>• Waist-to-height ratio (&lt;0.5) is a better cardiovascular predictor`,
+  '🏥 When to see a doctor':()=>`🏥 <strong>See a Doctor If:</strong><br>• Resting BPM consistently &gt;110 or &lt;45<br>• SpO₂ under 94% for more than a few minutes<br>• Chest pain, tightness, or pressure<br>• Fever above 39°C for more than 2 days<br>• Any symptom that feels "not right" ⚠️`,
+  '🚨 Emergency symptoms':()=>`🚨 <strong>CALL EMERGENCY SERVICES IF:</strong><br>• Chest pain/pressure — possible heart attack<br>• Face drooping + arm weakness + slurred speech — STROKE<br>• SpO₂ below 88% or severe breathing difficulty<br>• Loss of consciousness or sudden confusion<br><br>📞 <strong>Do NOT wait. Call for help immediately.</strong>`,
+  '💊 Fever management':()=>`🌡️ <strong>Managing Fever:</strong><br>• Under 38°C: monitor, rest, hydrate well<br>• 38–39°C: paracetamol or ibuprofen for comfort<br>• Above 39°C: seek medical advice<br>• Drink at least 2–3L fluid per day`,
+  '🤒 Fever vs infection':()=>`🦠 <strong>Fever vs Infection:</strong><br>• Fever is your immune system's response — raises temperature to kill pathogens<br>• Fever alone is not dangerous until &gt;40°C in adults<br>• Antibiotics don't work on viruses — never self-medicate`,
+  '📋 What to tell your doctor':()=>`📋 <strong>How to Describe Symptoms:</strong><br>• When did it start? Sudden or gradual?<br>• Where exactly? Does it radiate or move?<br>• What makes it better or worse?<br>• Your BPM, SpO₂ and temp from SilentSense are valuable — screenshot them`,
+  '🌡️ Fever guide':()=>`🌡️ <strong>Managing Fever:</strong><br>• Stay hydrated — fever increases fluid loss<br>• Light clothing, cool environment<br>• Paracetamol/ibuprofen for comfort above 38°C<br>• Seek care if above 39°C or persists 3+ days`,
+  '🎵 Mood booster tips':()=>`🎵 <strong>Lift Your Mood Fast:</strong><br>• 10-min walk outside — proven mood elevation via endorphins<br>• Upbeat music increases dopamine<br>• 15 min direct sunlight resets serotonin<br>• Cold shower: activates norepinephrine`,
+  '☀️ What helps low mood?':()=>`☀️ <strong>Evidence-Based Mood Lifters:</strong><br>• Aerobic exercise: as effective as antidepressants for mild cases<br>• Omega-3 (EPA 1–2g/day): strong evidence<br>• Gratitude journaling: 3 things daily rewires negativity bias<br>• If persistent &gt;2 weeks: please see a professional 🏥`,
+  '⚡ Energy boost tips':()=>`⚡ <strong>Natural Energy Boosters:</strong><br>• 500ml water first — dehydration is the #1 hidden energy drain<br>• 10-min brisk walk beats caffeine for 2-hour energy lift<br>• Power nap: 10–20 min max<br>• Check: B12, iron, vitamin D — all cause fatigue if low`,
+  '📈 How to improve my score':()=>`📈 <strong>Boost Your Health Score:</strong><br>• ❤️ Walk 20 min/day → improves BPM score<br>• 😴 Sleep 7–9h → raises HRV score significantly<br>• 💧 Drink 8+ glasses water → stabilises BPM & temp<br>• 🧘 Meditate 10 min/day → lowers stress & raises HRV<br>• 🌬️ Daily breathing session → boosts SpO₂`,
+  '🧘 Quick wins today':(v)=>`⚡ <strong>Quick Wins Right Now:</strong><br>${v&&v.stress==='HIGH'?'🚨 <strong>Priority:</strong> Open the breathing guide immediately<br>':''}• Drink a full glass of water right now<br>• Stand up and stretch for 2 minutes<br>• Take 5 slow, deep breaths<br>• Step outside for 5 minutes of fresh air`,
+  '😊 Check my health score':(v)=>{const s=computeHealthScore(v);if(!s)return'🏅 Score still calculating — your monitor needs a few seconds.';const g=s.total>=90?'Excellent 🌟':s.total>=75?'Good ✅':s.total>=60?'Fair ⚡':'Needs attention ⚠️';return`🏅 <strong>Health Score: ${s.total}/100 — ${g}</strong><br>• ❤️ Heart Rate: ${s.breakdown.heartRate}/100<br>• 🫁 SpO₂: ${s.breakdown.oxygen}/100<br>• 💓 HRV: ${s.breakdown.hrv}/100<br>• 🌬️ Resp: ${s.breakdown.resp}/100<br>• 🌡️ Temp: ${s.breakdown.temp}/100<br><br>Tap the score banner above for the full breakdown panel.`;},
+  '😊 Tell me my health score':(v)=>actionReplies['😊 Check my health score'](v),
+  '🏅 My health score':(v)=>actionReplies['😊 Check my health score'](v),
+  '😰 I feel stressed':(v)=>`🧘 <strong>Stress Support:</strong><br>• Your BPM right now: <strong>${v.bpm||'--'}</strong>${v.bpm>88?' — elevated ⚠️':' — calm ✅'}<br>• Start with 3 rounds of 4-7-8 breathing — takes 90 seconds<br>• Cold water on wrists or face — fast physiological reset<br>• Name 5 things you can see around you (grounding)`,
+  '😴 Sleep tips':()=>actionReplies['🌙 Sleep hygiene checklist'](),
+  '🧘 Guided breathing':()=>{openBreathing();return'✅ Opening guided breathing. Choose a technique and press Start — the ring will guide you.';},
+  '😰 Stress':()=>actionReplies['⚡ Quick stress tips'](),
+  '😴 Sleep guide':()=>actionReplies['🌙 Sleep hygiene checklist'](),
+  '🏅 Health score':(v)=>actionReplies['😊 Check my health score'](v),
+  '🌬️ Breathing':()=>{openBreathing();return'✅ Opening guided breathing!';},
+  '💡 Daily tip':()=>{
+    const tips=['🌅 <strong>Morning Tip:</strong> Drink 500ml water before your first coffee. Overnight dehydration is the silent BPM raiser.','🧘 <strong>Breathing Tip:</strong> Try "physiological sigh" — double inhale through nose, long exhale through mouth. Fastest way to drop BPM.','😴 <strong>Sleep Tip:</strong> Keep your wake time constant even on weekends — it\'s the most powerful circadian anchor.','💧 <strong>Hydration Tip:</strong> If your urine is dark yellow, you\'re already 2% dehydrated — enough to raise BPM by 5–8 beats.','🏃 <strong>Movement Tip:</strong> A 10-min walk after meals reduces post-meal blood sugar spikes by up to 30%.','🫁 <strong>SpO₂ Tip:</strong> Nasal breathing maintains SpO₂ better than mouth breathing — keep lips gently together.','💓 <strong>HRV Tip:</strong> Cold water on your face for 30 seconds activates the dive reflex and instantly raises HRV.','🧠 <strong>Stress Tip:</strong> Humming "mmm" for 30 seconds activates the vagus nerve — one of the fastest stress relief tricks.'];
+    return tips[Math.floor(Date.now()/86400000)%tips.length];
+  },
+  default:(v,topic)=>{
+    const t=topic.toLowerCase();
+    if(t.includes('stress')||t.includes('anxi'))return actionReplies['⚡ Quick stress tips']();
+    if(t.includes('sleep')||t.includes('tired'))return actionReplies['🌙 Sleep hygiene checklist']();
+    if(t.includes('bpm')||t.includes('heart'))return actionReplies['📉 How to lower BPM'](v);
+    if(t.includes('breath'))return actionReplies['📦 Box breathing guide']();
+    if(t.includes('hrv'))return actionReplies['📈 How to improve HRV']();
+    if(t.includes('spo')||t.includes('oxygen'))return actionReplies['🌬️ Improve SpO₂ now']();
+    if(t.includes('water')||t.includes('hydrat'))return actionReplies['💧 Hydration tips']();
+    if(t.includes('exercise')||t.includes('workout'))return actionReplies['🏃 Exercise tips']();
+    if(t.includes('diet')||t.includes('food'))return actionReplies['🥦 Diet tips']();
+    if(t.includes('meditat'))return actionReplies['🕐 5-min beginner routine']();
+    if(t.includes('caffeine')||t.includes('coffee'))return actionReplies['☕ Caffeine & heart health'](v);
+    if(t.includes('doctor')||t.includes('hospital'))return actionReplies['🏥 When to see a doctor']();
+    if(t.includes('fever')||t.includes('temp'))return actionReplies['💊 Fever management']();
+    if(t.includes('score'))return actionReplies['📈 How to improve my score']();
+    if(t.includes('mood'))return actionReplies['🎵 Mood booster tips']();
+    return`💡 I can help with <strong>stress, sleep, BPM, SpO₂, HRV, breathing, diet, exercise, meditation, hydration, caffeine, alcohol, posture, fever, mood</strong> and more. Try typing your question!`;
+  }
+};
+
+function getBotReply(q){
+  const lower=q.toLowerCase(), v=getVitalsSnapshot();
+  for(const[,data]of Object.entries(kb)){if(data.kw.some(k=>lower.includes(k))){return{text:typeof data.reply==='function'?data.reply(v):data.reply,actions:data.actions||[]};}}
+  if(/^(hi|hello|hey|howdy|yo)\b/.test(lower)){const sn=v.stress==='HIGH'?' ⚠️ I\'m seeing elevated stress in your readings — want help?':'';return{text:`👋 Hey <strong>${currentUser||'there'}</strong>!${sn} I'm <strong>Sense AI</strong> — your vitals-aware health companion.`,actions:['🏅 My health score','😰 I feel stressed','🧘 Guided breathing','😴 Sleep tips']};}
+  if(/how am i|my vitals|check my|analyse|analyze/.test(lower))return getBotReply('health score');
+  if(/good morning|morning/.test(lower))return{text:`🌅 Good morning! BPM: ${v.bpm||'--'} — ${v.bpm&&v.bpm<80?'calm start! 🌿':'let\'s do a breathing session to start the day right.'}`,actions:['☀️ Morning routine tips','🧘 Open breathing guide','☕ Caffeine & heart health']};
+  if(/good night|bedtime|going to sleep/.test(lower))return{text:`🌙 Good night! Avoid screens for 60 min, keep it cool, try 4-7-8 breathing. Current BPM: ${v.bpm||'--'}.`,actions:['🌙 Sleep hygiene checklist','😮‍💨 Breathing for sleep']};
+  if(currentMood)return{text:`💡 You mentioned <strong>${currentMood}</strong>. Ask about stress relief, energy, sleep, or breathing — what would help?`,actions:['⚡ Energy boost tips','🧘 Open breathing guide','😴 Sleep tips']};
+  return{text:`💡 I can help with: <strong>stress, sleep, BPM, SpO₂, HRV, breathing, diet, exercise, meditation, hydration, caffeine, alcohol, posture, weight, fever</strong>, and more.`,actions:[]};
+}
+
+function fmtTime(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+
+function addBotMessage(text,type='bot',actions=[],skipHistory=false){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className=`chat-msg ${type}`;
+  const actHtml=actions.length?`<div class="msg-actions">${actions.map(a=>`<button class="msg-action-btn" onclick="handleAction(this,'${a.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">${a}</button>`).join('')}</div>`:'';
+  div.innerHTML=`<div class="msg-avatar">🤖</div><div class="msg-wrap"><div class="msg-bubble">${text}</div>${actHtml}<div class="msg-time">${fmtTime()}</div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  if(!skipHistory)chatHistory.push({role:'bot',text,time:fmtTime()});
+  if(chatHistory.length>4)document.getElementById('chatSuggestions').style.display='none';
+}
+
+function addUserMessage(text){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className='chat-msg user';
+  div.innerHTML=`<div class="msg-avatar">🧑</div><div class="msg-wrap"><div class="msg-bubble">${text}</div><div class="msg-time">${fmtTime()}</div></div>`;
+  msgs.appendChild(div); msgs.scrollTop=msgs.scrollHeight;
+  chatHistory.push({role:'user',text,time:fmtTime()});
+}
+
+function handleAction(btn,action){
+  btn.disabled=true; btn.style.opacity='0.5';
+  addUserMessage(action); showTyping();
+  setTimeout(()=>{
+    removeTyping();
+    const v=getVitalsSnapshot();
+    let fn=actionReplies[action];
+    if(!fn)fn=actionReplies[action.trim()];
+    const result=fn?fn(v):actionReplies.default(v,action);
+    if(typeof result==='string'){const t=result.includes('🚨')?'alert':result.includes('📊')||result.includes('📈')?'insight':'bot';addBotMessage(result,t);}
+  },550);
+}
+
+function showTyping(){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className='chat-msg bot'; div.id='typingIndicator';
+  div.innerHTML=`<div class="msg-avatar">🤖</div><div class="msg-bubble"><div class="msg-typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  msgs.appendChild(div); msgs.scrollTop=msgs.scrollHeight;
+}
+function removeTyping(){const t=document.getElementById('typingIndicator');if(t)t.remove();}
+
+function ask(){
+  const input=document.getElementById('q'), text=input.value.trim();
+  if(!text)return;
+  addUserMessage(text); input.value=''; input.style.height='auto';
+  showTyping();
+  setTimeout(()=>{
+    removeTyping();
+    const{text:reply,actions}=getBotReply(text);
+    const t=reply.includes('🚨')?'alert':reply.includes('📊')?'insight':'bot';
+    addBotMessage(reply,t,actions);
+  },600+Math.random()*400);
+}
+
+function askSuggestion(topic){
+  const labels={stress:'How do I reduce stress?',sleep:'How can I sleep better?',bpm:'What is a normal heart rate?',spo2:'What does SpO₂ mean?',hrv:'What is HRV and why does it matter?',breathing:'How does breathing affect stress?',score:'What is my current health score?',diet:'What should I eat for heart health?'};
+  document.getElementById('q').value=labels[topic]||topic;
+  ask();
+}
+
+function clearChat(){
+  document.getElementById('chatMessages').innerHTML='';
+  chatHistory=[];
+  document.getElementById('chatSuggestions').style.display='flex';
+  addBotMessage(`Chat cleared! I'm <strong>Sense AI</strong> — ask me anything about your health. 💚`,'bot',['😰 Stress','😴 Sleep guide','🏅 Health score','🌬️ Breathing'],true);
+}
+
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+
+function startVoice(){
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){addBotMessage('⚠️ Voice input requires Chrome browser.','alert');return;}
+  const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const recognition=new Rec();
+  recognition.lang='en-US'; recognition.interimResults=false;
+  const micBtn=document.getElementById('micBtn');
+  micBtn.classList.add('listening'); micBtn.innerText='🔴';
+  recognition.onresult=e=>{document.getElementById('q').value=e.results[0][0].transcript;ask();};
+  recognition.onend=()=>{micBtn.classList.remove('listening');micBtn.innerText='🎙';};
+  recognition.onerror=()=>{micBtn.classList.remove('listening');micBtn.innerText='🎙';};
+  recognition.start();
+}
+
+function toggleVoiceInput(){
+  const btn=document.getElementById('micToggleBtn');
+  btn.classList.toggle('active');
+  addBotMessage(btn.classList.contains('active')?'🎙 Tap the mic to speak.':'🔇 Voice input off.','bot',[],true);
+}
+
+function exportChat(){
+  if(!chatHistory.length){addBotMessage('💡 No messages to export yet!','bot',[],true);return;}
+  const v=getVitalsSnapshot();
+  let content=`SILENTSENSE CHAT EXPORT\n${'='.repeat(40)}\nUser: ${currentUser}\nDate: ${new Date().toLocaleString()}\nVitals: BPM ${v.bpm||'--'} | SpO₂ ${v.spo2||'--'}% | HRV ${v.hrv||'--'}ms\nHealth Score: ${healthScore?.total||'--'}/100\n${'='.repeat(40)}\n\n`;
+  chatHistory.forEach(m=>{content+=`[${m.time}] ${m.role.toUpperCase()}: ${m.text.replace(/<[^>]*>/g,'')}\n\n`;});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:'text/plain'}));
+  a.download=`sense-chat-${Date.now()}.txt`;
+  a.click();
+  addBotMessage('✅ Chat exported!','bot',[],true);
+}
+
+function handleDailyTip(){
+  addUserMessage('💡 Give me today\'s health tip');
+  showTyping();
+  setTimeout(()=>{removeTyping();addBotMessage(actionReplies['💡 Daily tip'](),'insight',['😴 Sleep tips','🧘 Open breathing guide','💧 Hydration tips']);},500);
+}
+
+function initChat(){
+  const h=new Date().getHours();
+  const greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  addBotMessage(`${greet}, <strong>${currentUser}</strong>! 👋 I'm <strong>Sense AI</strong> — your vitals-aware health companion.<br><br>I can see your <strong>live readings</strong> and give personalised advice. Set your mood above, or ask me anything. How can I help?`,'bot',['😊 Check my health score','😰 I feel stressed','🧘 Open breathing guide','😴 Tips for better sleep'],true);
+  chatHistory=[];
+}
+</script>
+</body>
+</html>

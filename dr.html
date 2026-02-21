@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💝 Will You Be My Valentine?</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #ff6b9d, #f093fb);
+}
+
+.container {
+    background: #fff7fb;
+    border-radius: 30px;
+    padding: 50px 40px;
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    position: relative;
+    overflow: hidden;
+}
+
+/* TEXT */
+.name {
+    font-size: 2.5rem;
+    color: #ff1744;
+    font-weight: bold;
+}
+
+.subtitle {
+    color: #777;
+    font-style: italic;
+    margin-top: 6px;
+}
+
+.penguin {
+    font-size: 7rem;
+    margin: 30px 0;
+}
+
+.question {
+    font-size: 2rem;
+    color: #333;
+}
+
+.heart {
+    font-size: 1.5rem;
+    margin: 15px 0;
+}
+
+/* QUOTE */
+.quote {
+    min-height: 70px;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: #555;
+    background: #fff0f6;
+    padding: 15px;
+    border-radius: 15px;
+    border-left: 4px solid #ff1744;
+    margin: 25px 0;
+}
+
+/* BUTTONS */
+.buttons {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    position: relative;
+}
+
+button {
+    font-size: 1.3rem;
+    padding: 15px 40px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+#yesBtn {
+    background: linear-gradient(135deg, #f093fb, #f5576c);
+    color: white;
+}
+
+#noBtn {
+    background: #e0e0e0;
+    color: #666;
+    position: relative;
+    transition: transform 0.2s ease;
+}
+
+/* VIDEO */
+.video-box {
+    margin-top: 25px;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+
+.video-box video {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    display: block;
+}
+
+/* SCREENS */
+.hidden {
+    display: none;
+}
+
+.celebration-emoji {
+    font-size: 3rem;
+    margin-bottom: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- SCREEN 1 -->
+    <div id="questionSection">
+        <div class="name">Darsh 💕</div>
+        <div class="subtitle">from julmi Chikkara 🐧</div>
+
+        <div class="penguin">🐧</div>
+
+        <div class="question">Will you be my Valentine?</div>
+        <div class="heart">💝</div>
+
+        <div class="quote"></div>
+
+        <div class="buttons">
+            <button id="yesBtn">Yes 💖</button>
+            <button id="noBtn">No</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 2 -->
+    <div id="celebrationSection" class="hidden">
+        <div class="celebration-emoji">🎉 💕 🥳</div>
+        <h2>YAY! 💖</h2>
+        <p>You made me the happiest personnnnnnnn 🐧</p>
+
+        <div class="quote" id="celebrationQuote"></div>
+
+        <!-- 🎥 VIDEO -->
+        <div class="video-box">
+            <video autoplay loop muted playsinline>
+                <!-- 🔴 YAHAN VIDEO LINK PASTE KARO -->
+                <source src="thomas-shelby.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const loveQuotes = [
+    "You make my heart smile in ways I never knew possible 😊",
+    "Every moment with you feels like magic ✨",
+    "You're my favorite part of every day 💝",
+    "With you, everything feels just right 💕",
+    "You’re the reason my days feel brighter 🌸"
+];
+
+// ELEMENTS
+const yesBtn = document.getElementById("yesBtn");
+const noBtn = document.getElementById("noBtn");
+const questionSection = document.getElementById("questionSection");
+const celebrationSection = document.getElementById("celebrationSection");
+const celebrationQuote = document.getElementById("celebrationQuote");
+
+// YES CLICK
+yesBtn.addEventListener("click", () => {
+    questionSection.classList.add("hidden");
+    celebrationSection.classList.remove("hidden");
+
+    const randomQuote = loveQuotes[Math.floor(Math.random() * loveQuotes.length)];
+    celebrationQuote.textContent = randomQuote;
+});
+
+// NO BUTTON RUN AWAY
+function moveNoButton() {
+    const x = Math.random() * 200 - 100;
+    const y = Math.random() * 200 - 100;
+    noBtn.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+noBtn.addEventListener("mouseenter", moveNoButton);
+noBtn.addEventListener("click", moveNoButton);
+</script>
+
+</body>
+</html>

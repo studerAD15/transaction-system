@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SilentSense AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #050a0e;
+  --surface: #0d1b24;
+  --surface2: #132130;
+  --accent: #00e5a0;
+  --accent2: #00b3ff;
+  --danger: #ff4d6d;
+  --warn: #ffb830;
+  --text: #e2f0f7;
+  --muted: #5b7d92;
+  --glow: 0 0 30px rgba(0,229,160,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── Animated background grid ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── Splash ─── */
+#splash {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+  gap: 16px;
+}
+
+.splash-logo {
+  font-family: 'Space Mono', monospace;
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: var(--accent);
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.splash-sub {
+  font-size: 13px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.splash-bar {
+  width: 120px;
+  height: 2px;
+  background: var(--surface2);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.splash-progress {
+  height: 100%;
+  background: var(--accent);
+  width: 0%;
+  animation: load 1.8s ease forwards;
+}
+
+@keyframes load { to { width: 100%; } }
+@keyframes pulse-glow {
+  0%,100% { text-shadow: 0 0 20px rgba(0,229,160,0.4); }
+  50% { text-shadow: 0 0 40px rgba(0,229,160,0.8), 0 0 80px rgba(0,229,160,0.3); }
+}
+
+/* ─── Pages ─── */
+.page {
+  display: none;
+  min-height: 100vh;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── Auth cards ─── */
+.auth-card {
+  background: var(--surface);
+  border: 1px solid rgba(0,229,160,0.1);
+  border-radius: 24px;
+  padding: 40px 32px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 0 60px rgba(0,0,0,0.5), var(--glow);
+  animation: slide-up 0.4s ease;
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-card h2 {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px;
+  color: var(--accent);
+  margin-bottom: 28px;
+  letter-spacing: -0.5px;
+}
+
+.auth-card input {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background: var(--surface2);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.auth-card input:focus {
+  border-color: rgba(0,229,160,0.4);
+}
+
+.auth-card input::placeholder { color: var(--muted); }
+
+.btn {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 12px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #050a0e;
+}
+.btn-primary:hover {
+  background: #00ffb3;
+  box-shadow: 0 0 20px rgba(0,229,160,0.4);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--muted);
+}
+.btn-ghost:hover {
+  border-color: rgba(0,229,160,0.3);
+  color: var(--text);
+}
+
+/* ─── App layout ─── */
+#app {
+  display: none;
+  position: relative;
+  z-index: 1;
+  padding: 20px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+/* ─── Header ─── */
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0 16px;
+}
+
+.app-logo {
+  font-family: 'Space Mono', monospace;
+  font-size: 18px;
+  color: var(--accent);
+  letter-spacing: -0.5px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.07);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.icon-btn:hover {
+  border-color: rgba(0,229,160,0.3);
+  color: var(--accent);
+}
+
+.welcome-text {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 20px;
+  letter-spacing: 0.3px;
+}
+
+.welcome-text span { color: var(--accent); font-weight: 600; }
+
+/* ─── BPM Card ─── */
+.bpm-card {
+  background: var(--surface);
+  border: 1px solid rgba(0,229,160,0.12);
+  border-radius: 24px;
+  padding: 28px 24px;
+  margin-bottom: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.bpm-card::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 180px;
+  height: 180px;
+  background: radial-gradient(circle, rgba(0,229,160,0.08) 0%, transparent 70%);
+}
+
+.bpm-label {
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.bpm-display {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.bpm-number {
+  font-family: 'Space Mono', monospace;
+  font-size: 72px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  transition: all 0.3s ease;
+}
+
+.bpm-unit {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+
+.heartbeat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: heartbeat 1s ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.6; }
+}
+
+.pulse-label { font-size: 12px; color: var(--muted); }
+
+/* ─── Stress Card ─── */
+.stress-card {
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 24px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.stress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.stress-label {
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stress-badge {
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  transition: all 0.4s ease;
+}
+
+.badge-low { background: rgba(0,229,160,0.15); color: #00e5a0; border: 1px solid rgba(0,229,160,0.3); }
+.badge-medium { background: rgba(255,184,48,0.15); color: #ffb830; border: 1px solid rgba(255,184,48,0.3); }
+.badge-high { background: rgba(255,77,109,0.15); color: #ff4d6d; border: 1px solid rgba(255,77,109,0.3); }
+
+.stress-bar-wrap {
+  background: var(--surface2);
+  border-radius: 6px;
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.stress-bar {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.6s ease, background 0.4s ease;
+}
+
+.rec-text {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rec-icon { font-size: 16px; }
+
+/* ─── Chart Card ─── */
+.chart-card {
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 24px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.chart-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.live-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--accent);
+  background: rgba(0,229,160,0.1);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.live-dot {
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: heartbeat 1s infinite;
+}
+
+/* ─── Action buttons ─── */
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.action-btn {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,0.07);
+  background: var(--surface);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.action-btn:hover {
+  border-color: rgba(0,229,160,0.3);
+  background: var(--surface2);
+  transform: translateY(-1px);
+}
+
+.action-btn.active {
+  border-color: rgba(0,229,160,0.4);
+  color: var(--accent);
+}
+
+/* ─── Chat Card ─── */
+.chat-card {
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 24px;
+  padding: 24px;
+}
+
+.chat-card .card-title { margin-bottom: 16px; display: block; }
+
+.chat-input-wrap {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-input {
+  flex: 1;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+}
+
+.chat-input:focus { border-color: rgba(0,229,160,0.4); }
+.chat-input::placeholder { color: var(--muted); }
+
+.chat-send {
+  width: 44px;
+  height: 44px;
+  background: var(--accent);
+  color: #050a0e;
+  border: none;
+  border-radius: 12px;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.chat-send:hover {
+  background: #00ffb3;
+  box-shadow: 0 0 16px rgba(0,229,160,0.4);
+}
+
+.chat-answer {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  font-size: 13px;
+  color: var(--text);
+  display: none;
+  animation: slide-up 0.3s ease;
+}
+
+/* ─── Dark mode (light) toggle ─── */
+.light-mode {
+  --bg: #f0fdf4;
+  --surface: #ffffff;
+  --surface2: #f1f5f9;
+  --text: #1e293b;
+  --muted: #64748b;
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">SilentSense</div>
+  <div class="splash-sub">AI Health Monitor</div>
+  <div class="splash-bar"><div class="splash-progress"></div></div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginPage" class="page">
+  <div class="auth-card">
+    <h2>Welcome back</h2>
+    <input id="loginUser" placeholder="Username">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button class="btn btn-primary" onclick="login()">Sign In</button>
+    <button class="btn btn-ghost" onclick="showRegister()">Create Account</button>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div id="registerPage" class="page">
+  <div class="auth-card">
+    <h2>Create account</h2>
+    <input id="regUser" placeholder="Username">
+    <input id="regPass" type="password" placeholder="Password">
+    <button class="btn btn-primary" onclick="register()">Register</button>
+    <button class="btn btn-ghost" onclick="back()">← Back</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <div class="app-header">
+    <div class="app-logo">SilentSense</div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="toggleMode()" title="Toggle theme">☀</button>
+      <button class="icon-btn" onclick="logout()" title="Logout">⏻</button>
+    </div>
+  </div>
+
+  <div class="welcome-text">Good day, <span id="welcomeName"></span> · Real-time monitoring active</div>
+
+  <!-- BPM -->
+  <div class="bpm-card">
+    <div class="bpm-label">Heart Rate</div>
+    <div class="bpm-display">
+      <div class="bpm-number" id="bpmNum">--</div>
+      <div class="bpm-unit">BPM</div>
+    </div>
+    <div class="heartbeat">
+      <div class="pulse-dot"></div>
+      <div class="pulse-label" id="pulseLabel">Initializing sensors...</div>
+    </div>
+  </div>
+
+  <!-- STRESS -->
+  <div class="stress-card">
+    <div class="stress-header">
+      <div class="stress-label">Stress Index</div>
+      <div class="stress-badge badge-low" id="stressBadge">—</div>
+    </div>
+    <div class="stress-bar-wrap">
+      <div class="stress-bar" id="stressBar" style="width:0%"></div>
+    </div>
+    <div class="rec-text">
+      <span class="rec-icon" id="recIcon">💡</span>
+      <span id="recText">Gathering data...</span>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-card">
+    <div class="chart-card-header">
+      <div class="card-title">BPM History</div>
+      <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+    </div>
+    <canvas id="myChart" height="110"></canvas>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="action-grid">
+    <button class="action-btn" onclick="downloadReport()">⬇ Download Report</button>
+    <button class="action-btn" id="voiceBtn" onclick="toggleVoice()">🔊 Voice Alerts</button>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-card">
+    <span class="card-title">AI Health Assistant</span>
+    <div class="chat-input-wrap">
+      <input class="chat-input" id="q" placeholder="Ask about stress, sleep, BPM..." onkeydown="if(event.key==='Enter')ask()">
+      <button class="chat-send" onclick="ask()">→</button>
+    </div>
+    <div class="chat-answer" id="ans"></div>
+  </div>
+
+</div>
+
+<script>
+// Splash
+setTimeout(() => {
+  splash.style.display = 'none';
+  loginPage.style.display = 'flex';
+}, 2000);
+
+let users = JSON.parse(localStorage.getItem('users') || '{}');
+let currentUser = null;
+let voiceOn = true;
+let dataArr = [], labelsArr = [];
+
+function showRegister() {
+  loginPage.style.display = 'none';
+  registerPage.style.display = 'flex';
+}
+function back() {
+  registerPage.style.display = 'none';
+  loginPage.style.display = 'flex';
+}
+function register() {
+  if (!regUser.value || !regPass.value) { alert('Fill in all fields'); return; }
+  users[regUser.value] = { pass: regPass.value };
+  localStorage.setItem('users', JSON.stringify(users));
+  alert('Account created! Please login.');
+  back();
+}
+function login() {
+  let u = loginUser.value, p = loginPass.value;
+  if (!users[u] || users[u].pass !== p) { alert('Invalid credentials'); return; }
+  currentUser = u;
+  loginPage.style.display = 'none';
+  app.style.display = 'block';
+  welcomeName.innerText = u;
+  startSystem();
+}
+function logout() { location.reload(); }
+
+// Chart
+const ctx = document.getElementById('myChart').getContext('2d');
+const gradient = ctx.createLinearGradient(0, 0, 0, 110);
+gradient.addColorStop(0, 'rgba(0,229,160,0.3)');
+gradient.addColorStop(1, 'rgba(0,229,160,0)');
+
+const chart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: labelsArr,
+    datasets: [{
+      data: dataArr,
+      borderColor: '#00e5a0',
+      borderWidth: 2,
+      backgroundColor: gradient,
+      tension: 0.4,
+      pointRadius: 4,
+      pointBackgroundColor: '#00e5a0',
+      pointBorderColor: '#050a0e',
+      pointBorderWidth: 2,
+      fill: true,
+    }]
+  },
+  options: {
+    animation: { duration: 400 },
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { display: false },
+      y: {
+        min: 60, max: 130,
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#5b7d92', font: { family: 'Space Mono', size: 10 } }
+      }
+    }
+  }
+});
+
+function startSystem() {
+  setInterval(() => {
+    let bpm = Math.floor(Math.random() * 50) + 70;
+    let level = bpm > 100 ? 'high' : bpm > 85 ? 'medium' : 'low';
+
+    bpmNum.innerText = bpm;
+
+    const badge = document.getElementById('stressBadge');
+    badge.className = 'stress-badge badge-' + level;
+    badge.innerText = level.toUpperCase();
+
+    const bar = document.getElementById('stressBar');
+    const barPct = level === 'high' ? '90%' : level === 'medium' ? '55%' : '25%';
+    const barColor = level === 'high' ? '#ff4d6d' : level === 'medium' ? '#ffb830' : '#00e5a0';
+    bar.style.width = barPct;
+    bar.style.background = barColor;
+
+    const icons = { low: '✅', medium: '⚡', high: '🚨' };
+    const recs = {
+      low: 'All vitals healthy. Keep it up!',
+      medium: 'Slight tension detected — try a short breathing exercise.',
+      high: 'High stress alert — rest and breathe deeply now.'
+    };
+
+    document.getElementById('recIcon').innerText = icons[level];
+    document.getElementById('recText').innerText = recs[level];
+    document.getElementById('pulseLabel').innerText = `${bpm} BPM · ${level.charAt(0).toUpperCase() + level.slice(1)} zone`;
+
+    if (level === 'high' && voiceOn) {
+      speechSynthesis.speak(new SpeechSynthesisUtterance('High stress detected. Please rest and breathe.'));
+    }
+
+    dataArr.push(bpm);
+    labelsArr.push('');
+    if (dataArr.length > 12) { dataArr.shift(); labelsArr.shift(); }
+    chart.update();
+  }, 2000);
+}
+
+function downloadReport() {
+  let img = chart.toBase64Image();
+  let now = new Date();
+  let html = `<html><body style="font-family:Arial;max-width:600px;margin:40px auto;text-align:center">
+    <h1 style="color:#16a34a">SilentSense Report</h1>
+    <p>User: ${currentUser}</p>
+    <p>${now.toLocaleString()}</p>
+    <img src="${img}" style="width:100%;border-radius:12px">
+  </body></html>`;
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  a.download = 'silentsense-report.html';
+  a.click();
+}
+
+function toggleVoice() {
+  voiceOn = !voiceOn;
+  const btn = document.getElementById('voiceBtn');
+  btn.innerHTML = voiceOn ? '🔊 Voice Alerts' : '🔇 Voice Off';
+  btn.classList.toggle('active', voiceOn);
+}
+
+function toggleMode() {
+  document.body.classList.toggle('light-mode');
+}
+
+function ask() {
+  let q = document.getElementById('q').value.toLowerCase();
+  let answers = {
+    stress: '🧘 Practice 4-7-8 breathing: inhale 4s, hold 7s, exhale 8s. Repeat 3x.',
+    sleep: '😴 Aim for 7–9 hours. Avoid screens 1hr before bed and keep a consistent schedule.',
+    bpm: '❤️ Normal resting BPM is 60–100. Athletes may be lower. Above 100 at rest needs attention.',
+    diet: '🥦 A heart-healthy diet includes leafy greens, whole grains, lean proteins, and omega-3s.',
+    exercise: '🏃 30 minutes of moderate activity 5x/week keeps your cardiovascular system strong.',
+  };
+  let found = Object.keys(answers).find(k => q.includes(k));
+  let ans = document.getElementById('ans');
+  ans.innerText = found ? answers[found] : '💡 I can help with stress, sleep, BPM, diet, and exercise questions.';
+  ans.style.display = 'block';
+}
+</script>
+</body>
+</html>

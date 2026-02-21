@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html Lang="en">
+<head>
+    <title> Bank Account Registration </title>
+</head>
+<style>
+    body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: Arial, sans-serif;
+    }
+    
+    .container {
+        text-align: center;
+        padding: 40px;
+        border: 2px solid #ccc;
+        border-radius: 10px;
+        background-color: #f9f9f9;
+    }
+</style>
+<body>
+    <div class="container">
+    <h2>Simple Banking Interface</h2>   
+    <p>Balance: Rs <span id="balance">1000</span></p>
+    <input type="number" id="amount" placeholder="Enter amount">
+    <button style="color:black; background-color:palevioletred; border:none; padding:10px" onclick="deposit()">Deposit</button>
+    <button style="color:black; background-color:greenyellow; border:none; padding:10px" onclick="withdraw()">Withdraw</button>
+    <p id="message"></p>
+</div>
+    <script>
+        var balance = 1000;
+        function resetfield(){
+            document.getElementById("amount").value="";
+        }
+        function deposit(){
+            var amt=parseInt(document.getElementById("amount").value);
+            if(amt>0){
+                balance+=amt;
+                document.getElementById("balance").innerText= balance;
+                document.getElementById("message").innerText="Deposited Successfully "+amt;
+
+            }
+            else{
+                document.getElementById("message").innerText="Enter valid amount to deposit";
+            }
+            resetfield();
+        }
+        function withdraw(){
+            var amt=parseInt(document.getElementById("amount").value);
+            if(amt>0 && amt<=balance){
+                balance-=amt;
+                document.getElementById("balance").innerText= balance;
+                document.getElementById("message").innerText="Withdrawn Successfully "+amt;
+            }
+            else{
+                document.getElementById("message").innerText="Enter valid amount to withdraw";
+            }
+            resetfield();
+        }
+    </script>
+    
+    <br><br>
+
+</body>
+</html>
